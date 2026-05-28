@@ -140,7 +140,10 @@ Ascent/
 │   │   ├── LevelUpBanner.tsx
 │   │   └── detail-layout.tsx
 │   │
-│   ├── config/                # App-wide config (access rules, app settings)
+│   ├── config/
+│   │   ├── access.ts          # Guest access rules (GUEST_MISSIONS, GUEST_SCENARIOS sets)
+│   │   ├── scoring.ts         # Points per content type/difficulty + level thresholds
+│   │   └── app.ts             # App-wide config (version, etc.)
 │   │
 │   ├── data/                  # Static content (used as seed source + DB fallback)
 │   │   ├── modules.ts         # Learning modules (re-exports from modules/)
@@ -156,10 +159,13 @@ Ascent/
 │   └── lib/
 │       ├── db.ts              # Prisma client singleton
 │       ├── auth.ts            # NextAuth config (Credentials provider, JWT)
+│       ├── ai.ts              # AI provider dispatch (NVIDIA/OpenAI/Anthropic/Ollama) + isAIEnabled()
+│       ├── feedback.ts        # AI feedback generation with in-memory cache and static fallback
+│       ├── rate-limit.ts      # In-memory rate limiter (submissions, AI calls, admin auth)
 │       ├── email.ts           # Email sending (password reset)
 │       ├── onboarding.ts      # Rules-based readiness profile scoring
-│       ├── colors.ts          # Color utilities
-│       └── utils.ts           # cn(), level labels, color helpers
+│       ├── colors.ts          # Brand color constants
+│       └── utils.ts           # cn(), calculateLevel(), getLevelLabel()
 │
 ├── docker-compose.yml
 ├── Dockerfile
@@ -327,13 +333,20 @@ Create a new file in `src/data/missions/` and export it from `src/data/missions.
   title: "...",
   description: "One line shown in the list",
   roles: ["PM", "EM", "IC"],
+  isUnlocked: false,            // true = guest-accessible without login
   difficulty: "BEGINNER" | "INTERMEDIATE" | "ADVANCED",
   instructions: `## Markdown instructions...`,
   checklist: [
     "Your submission should address X",
     "Include a section on Y",
   ],
-  staticGuidance: "Paragraph of feedback shown on submission. Should explain what a strong submission covers and what common mistakes look like.",
+  staticGuidance: "Paragraph of guidance shown while the user is working.",
+  staticFeedback: {
+    assessment: "2-3 sentence overall assessment shown on submission",
+    highlights: ["specific strength", "another highlight"],
+    suggestions: ["concrete improvement", "another suggestion"],
+    nextSteps: ["specific action to take", "another next step"],
+  },
 }
 ```
 
@@ -343,7 +356,7 @@ Create a new file in `src/data/missions/` and export it from `src/data/missions.
 
 - Auth uses **credentials only** (email + password with bcrypt). No OAuth.
 - Sessions are **JWT-based** (stateless) — no session table in the DB.
-- Passwords are hashed with bcrypt (10 rounds) on signup.
+- Passwords are hashed with bcrypt (12 rounds) on signup.
 - Password reset is supported via `/forgot-password` → email link → `/reset-password`.
 - `NEXTAUTH_SECRET` must be set or NextAuth will refuse to start in production.
 - All API routes check session via `getServerSession(authOptions)`. Guest requests proceed without a session; only DB writes are gated.

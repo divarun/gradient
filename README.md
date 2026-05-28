@@ -8,7 +8,7 @@
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker)](docker-compose.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-Ascent is a structured AI upskilling platform built for practitioners, not researchers. Product managers, engineering managers, and individual contributors work through **36 modules**, **37 decision simulations**, and **21 real-work exercises** — writing their reasoning and receiving AI-generated or expert feedback. No videos. No passive slides.
+Ascent is a structured AI upskilling platform built for practitioners, not researchers. Product managers, engineering managers, and individual contributors work through **37 modules**, **17 decision simulations**, and **10 real-work exercises** — writing their reasoning and receiving AI-generated or expert feedback. No videos. No passive slides.
 
 > Most AI training tells you what AI is. Ascent trains you to decide what to do with it.
 
@@ -51,9 +51,9 @@ Ascent is a structured AI upskilling platform built for practitioners, not resea
 
 | Pillar | Count | What it is |
 |---|---|---|
-| **Foundation** | 36 modules | Focused reading on AI concepts, LLM mechanics, security, ethics, evaluation, team dynamics, vendor selection, and economics. Readable in under 15 minutes each. |
-| **Scenarios** | 37 decision simulations | Realistic PM/EM/IC situations — a vendor demo with hallucinations, an AI-generated PR that nobody reviewed, a headcount cut justified by automation. Users write their reasoning; the platform evaluates it. |
-| **Missions** | 21 real-work exercises | Applied tasks on the user's actual job: draft an AI usage policy, audit a workflow for AI opportunity, write an AI feature brief, run a bias check on a model output. |
+| **Foundation** | 37 modules | Focused reading on AI concepts, LLM mechanics, security, ethics, evaluation, team dynamics, vendor selection, and economics. Readable in under 15 minutes each. |
+| **Scenarios** | 17 decision simulations | Realistic PM/EM/IC situations — a vendor demo with hallucinations, an AI-generated PR that nobody reviewed, a headcount cut justified by automation. Users write their reasoning; the platform evaluates it. |
+| **Missions** | 10 real-work exercises | Applied tasks on the user's actual job: draft an AI usage policy, audit a workflow for AI opportunity, write an AI feature brief, run a bias check on a model output. |
 
 Progress is tracked per authenticated user. Guests can access a curated selection of content without signing up.
 
