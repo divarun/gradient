@@ -280,7 +280,7 @@ export default function ScenarioPage() {
                     style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "11px 18px", background: C.ink, color: "#F8F7F5", border: "none", borderRadius: 4, fontSize: 13.5, fontWeight: 500, cursor: canAdvance && !submitting ? "pointer" : "not-allowed", opacity: canAdvance && !submitting ? 1 : 0.4, fontFamily: "inherit" }}
                   >
                     {submitting && <Loader2 style={{ width: 13, height: 13 }} className="animate-spin" />}
-                    {submitting ? "Submitting..." : "Submit responses →"}
+                    {submitting ? (useAI ? "Getting AI feedback..." : "Submitting...") : "Submit responses →"}
                   </button>
                   {submitError && <p style={{ marginTop: 8, fontSize: 13, color: C.warn }}>{submitError}</p>}
                 </div>
@@ -297,6 +297,11 @@ export default function ScenarioPage() {
               <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.14em", color: C.sub, marginTop: 4 }}>
                 {aiGenerated ? "AI FEEDBACK — PERSONALISED TO YOUR RESPONSES" : "EXPERT PERSPECTIVE — WHAT STRONG RESPONSES ADDRESS"}
               </div>
+              {useAI && !aiGenerated && (
+                <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10, letterSpacing: "0.08em", color: C.sub, marginTop: 6, opacity: 0.7 }}>
+                  AI feedback was unavailable — showing expert-written feedback.
+                </div>
+              )}
               {levelUp && <LevelUpBanner level={levelUp.level} name={levelUp.name} />}
             </div>
 

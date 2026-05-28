@@ -11,6 +11,14 @@ import { generateScenarioFeedback, type ScenarioFeedback } from "@/lib/feedback"
 import { isAIEnabled } from "@/lib/ai"
 import { z } from "zod"
 
+type ScenarioLike = {
+  title: string
+  context: string
+  prompts: Array<{ id: string; question: string; followUp: string | null }>
+  rubric: Array<{ criterion: string; description: string }>
+  staticFeedback: ScenarioFeedback | null | undefined
+}
+
 const submitSchema = z.object({
   responses: z.array(
     z.object({
@@ -79,21 +87,25 @@ export async function POST(
 
   const { responses, useAI } = parsed.data
 
-  const scenarioData = dbScenario ?? staticScenario!
-  const rubric = ((scenarioData as any).rubric ?? []) as Array<{ criterion: string; description: string }>
-  const prompts = ((scenarioData as any).prompts ?? []) as Array<{ id: string; question: string; followUp: string | null }>
+  if (useAI && isAIEnabled()) {
+    const aiKey = session?.user?.id ? `ai:${session.user.id}` : `ai:${ip}`
+    if (!rateLimit(aiKey, 3, 60_000)) {
+      return NextResponse.json({ error: "Too many AI feedback requests. Try again in a minute." }, { status: 429 })
+    }
+  }
+
+  const content = (dbScenario ?? staticScenario!) as unknown as ScenarioLike
 
   const aiFeedback = await generateScenarioFeedback({
-    title: scenarioData.title,
-    context: (scenarioData as any).context ?? "",
-    prompts,
-    rubric,
+    title: content.title,
+    context: content.context ?? "",
+    prompts: content.prompts ?? [],
+    rubric: content.rubric ?? [],
     responses,
     useAI,
   })
 
-  const staticFeedback = scenarioData.staticFeedback as ScenarioFeedback | null | undefined
-  const feedback: ScenarioFeedback = aiFeedback ?? staticFeedback ?? {
+  const feedback: ScenarioFeedback = aiFeedback ?? content.staticFeedback ?? {
     overallAssessment: "Review your response against the scenario context and rubric criteria.",
     strengths: [],
     blindSpots: [],
@@ -144,7 +156,7 @@ export async function POST(
     leveledUp = newLevel > oldLevel
   }
 
-  return NextResponse.json({ feedback, rubric, leveledUp, newLevel, levelName, aiGenerated: !!aiFeedback })
+  return NextResponse.json({ feedback, rubric: content.rubric ?? [], leveledUp, newLevel, levelName, aiGenerated: !!aiFeedback })
 }
 
 export async function PATCH(

@@ -11,6 +11,14 @@ import { generateMissionFeedback, type MissionFeedback } from "@/lib/feedback"
 import { isAIEnabled } from "@/lib/ai"
 import { z } from "zod"
 
+type MissionLike = {
+  title: string
+  instructions: string
+  checklist: string[]
+  staticFeedback: MissionFeedback | null | undefined
+  staticGuidance: string
+}
+
 const submitSchema = z.object({
   response: z.string().min(1, "Response is required").max(50000, "Response too long"),
   useAI: z.boolean().optional(),
@@ -68,20 +76,26 @@ export async function POST(
   }
 
   const { response, useAI } = parsed.data
-  const missionData = dbMission ?? staticMission!
-  const checklist = (missionData.checklist ?? []) as string[]
+
+  if (useAI && isAIEnabled()) {
+    const aiKey = session?.user?.id ? `ai:${session.user.id}` : `ai:${ip}`
+    if (!rateLimit(aiKey, 3, 60_000)) {
+      return NextResponse.json({ error: "Too many AI feedback requests. Try again in a minute." }, { status: 429 })
+    }
+  }
+
+  const content = (dbMission ?? staticMission!) as unknown as MissionLike
 
   const aiFeedback = await generateMissionFeedback({
-    title: missionData.title,
-    instructions: (missionData as any).instructions ?? "",
-    checklist,
+    title: content.title,
+    instructions: content.instructions,
+    checklist: content.checklist ?? [],
     submission: response,
     useAI,
   })
 
-  const staticFeedback = (missionData as any).staticFeedback as MissionFeedback | undefined
-  const feedback: MissionFeedback = aiFeedback ?? staticFeedback ?? {
-    assessment: (missionData as any).staticGuidance ?? "",
+  const feedback: MissionFeedback = aiFeedback ?? content.staticFeedback ?? {
+    assessment: content.staticGuidance,
     highlights: [],
     suggestions: [],
     nextSteps: ["Re-read the checklist and verify your submission covers each point", "Share with a peer for feedback on your reasoning"],
