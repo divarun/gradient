@@ -83,8 +83,10 @@ src/
     utils.ts                — cn(), getLevelLabel(), calculateLevel()
     colors.ts               — Brand color constants
     email.ts                — Email sending via Nodemailer
-    rate-limit.ts           — In-memory rate limiter (admin brute-force protection)
+    rate-limit.ts           — In-memory rate limiter (submissions, AI calls, admin auth)
     onboarding.ts           — Onboarding completion logic
+    ai.ts                   — AI provider dispatch (NVIDIA/OpenAI/Anthropic/Ollama) + isAIEnabled()
+    feedback.ts             — AI feedback generation with in-memory cache and static fallback
 
   types/
     next-auth.d.ts          — Session type augmentation (adds user.id to Session)

@@ -78,6 +78,7 @@ npm run db:seed
 | `NEXTAUTH_SECRET` | ✓ | — | JWT signing secret — keep secret in production. Generate: `openssl rand -base64 32` |
 | `ADMIN_USERNAME` | — | `admin` | Username for the built-in admin account |
 | `ADMIN_PASSWORD` | — | `admin` | Password for the built-in admin account — change in production |
+| `DISABLE_ADMIN_RATE_LIMIT` | — | — | Set to `true` for local Docker runs only — never set in production |
 | `NEXT_PUBLIC_BETA` | — | `true` | Show the beta banner; set to `false` once stable |
 | `AI_PROVIDER` | — | `nvidia` | AI feedback provider: `nvidia`, `openai`, `anthropic`, or `ollama` |
 | `NVIDIA_API_KEY` | — | — | NVIDIA NIM key — [build.nvidia.com](https://build.nvidia.com) |
