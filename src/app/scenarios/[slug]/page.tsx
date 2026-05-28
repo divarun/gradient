@@ -241,6 +241,21 @@ export default function ScenarioPage() {
               </div>
             )}
 
+            {currentPrompt === scenario.prompts.length - 1 && (
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+                <button
+                  onClick={() => setUseAI((v) => !v)}
+                  aria-label="Toggle AI feedback"
+                  style={{ width: 32, height: 18, borderRadius: 9, background: useAI ? C.ink : C.line, border: "none", cursor: "pointer", position: "relative", transition: "background 150ms", flexShrink: 0 }}
+                >
+                  <span style={{ position: "absolute", top: 3, left: useAI ? 15 : 3, width: 12, height: 12, borderRadius: "50%", background: "#F8F7F5", transition: "left 150ms" }} />
+                </button>
+                <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: useAI ? C.ink : C.sub }}>
+                  AI FEEDBACK
+                </span>
+              </div>
+            )}
+
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <button
                 onClick={() => currentPrompt > 0 ? setCurrentPrompt((p) => p - 1) : setPhase("context")}
@@ -259,18 +274,6 @@ export default function ScenarioPage() {
                 </button>
               ) : (
                 <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-                    <button
-                      onClick={() => setUseAI((v) => !v)}
-                      aria-label="Toggle AI feedback"
-                      style={{ width: 32, height: 18, borderRadius: 9, background: useAI ? C.ink : C.line, border: "none", cursor: "pointer", position: "relative", transition: "background 150ms", flexShrink: 0 }}
-                    >
-                      <span style={{ position: "absolute", top: 3, left: useAI ? 15 : 3, width: 12, height: 12, borderRadius: "50%", background: "#F8F7F5", transition: "left 150ms" }} />
-                    </button>
-                    <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: useAI ? C.ink : C.sub }}>
-                      AI FEEDBACK
-                    </span>
-                  </div>
                   <button
                     onClick={handleSubmit}
                     disabled={!canAdvance || submitting}

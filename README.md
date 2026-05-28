@@ -91,7 +91,7 @@ Progress is tracked per authenticated user. Guests can access a curated selectio
 
 ## AI feedback
 
-Scenario and mission submissions are evaluated by an AI model. Four providers are supported out of the box:
+Users can opt into AI feedback at submission time — toggle it on before submitting a scenario or mission. When enabled, an AI model evaluates the response. When off, or if no provider is configured, the platform falls back to expert-written static feedback. Four providers are supported out of the box:
 
 | Provider | Default model | Key required |
 |---|---|---|

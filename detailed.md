@@ -15,10 +15,10 @@ cd ascent
 ### 2. Configure environment
 
 ```bash
-cp .env.example .env
+cp .env .env.local
 ```
 
-Open `.env` and set `NEXTAUTH_SECRET` (generate one with `openssl rand -base64 32`).
+Open `.env.local` and set `NEXTAUTH_SECRET` (generate one with `openssl rand -base64 32`).
 
 ---
 
@@ -60,12 +60,11 @@ The app runs at `http://localhost:3000`.
 npm run db:migrate
 ```
 
-**Seed content** 
+**Seed content**
 
 ```bash
 npm run db:seed
 ```
-
 
 ---
 
@@ -143,11 +142,11 @@ Ascent/
 │   ├── config/                # App-wide config (access rules, app settings)
 │   │
 │   ├── data/                  # Static content (used as seed source + DB fallback)
-│   │   ├── modules.ts         # 22 learning modules (re-exports from modules/)
+│   │   ├── modules.ts         # Learning modules (re-exports from modules/)
 │   │   ├── modules/           # One file per module
-│   │   ├── scenarios.ts       # 15 scenarios (re-exports from scenarios/)
+│   │   ├── scenarios.ts       # Scenarios (re-exports from scenarios/)
 │   │   ├── scenarios/         # One file per scenario
-│   │   ├── missions.ts        # 12 missions (re-exports from missions/)
+│   │   ├── missions.ts        # Missions (re-exports from missions/)
 │   │   └── missions/          # One file per mission
 │   │
 │   ├── hooks/                 # Custom React hooks
