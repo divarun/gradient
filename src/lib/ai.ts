@@ -51,6 +51,15 @@ async function callAnthropic(messages: Message[]): Promise<string> {
     .filter((m) => m.role === "user")
     .map((m) => ({ role: "user" as const, content: m.content }))
 
+  // Reinforce JSON output — Anthropic has no response_format parameter
+  if (userMessages.length > 0) {
+    const last = userMessages[userMessages.length - 1]
+    userMessages[userMessages.length - 1] = {
+      ...last,
+      content: last.content + "\n\nReturn ONLY valid JSON. No markdown, no prose.",
+    }
+  }
+
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",

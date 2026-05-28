@@ -95,7 +95,7 @@ export async function POST(
   const { responses, useAI } = parsed.data
 
   if (useAI && isAIEnabled()) {
-    const aiKey = session?.user?.id ? `ai:${session.user.id}` : `ai:${ip}`
+    const aiKey = session?.user?.id ? `ai:scenario:${session.user.id}` : `ai:scenario:${ip}`
     if (!rateLimit(aiKey, 3, 60_000)) {
       return NextResponse.json({ error: "Too many AI feedback requests. Try again in a minute." }, { status: 429 })
     }

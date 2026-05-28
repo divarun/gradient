@@ -143,7 +143,7 @@ export async function generateScenarioFeedback(params: {
   const promptsText = params.prompts
     .map((p, i) => {
       const r = params.responses.find((r) => r.promptId === p.id)
-      return `Prompt ${i + 1}: ${p.question}\nResponse: ${r?.response?.trim() || "(no response provided)"}`
+      return `Prompt ${i + 1}: ${p.question}\n<response>\n${r?.response?.trim() || "(no response provided)"}\n</response>`
     })
     .join("\n\n")
 
@@ -213,7 +213,9 @@ Completion checklist (evaluate the submission against each item):
 ${checklistText}
 
 User submission:
+<submission>
 ${params.submission}
+</submission>
 
 Evaluate the submission. Return JSON feedback.`
 
