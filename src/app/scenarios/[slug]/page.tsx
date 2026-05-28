@@ -13,7 +13,7 @@ import { LevelUpBanner } from "@/components/LevelUpBanner"
 import { getPoints } from "@/config/scoring"
 
 type Prompt = { id: string; question: string; followUp: string | null; modelAnswer?: string }
-type ScenarioData = { id: string; slug: string; title: string; summary: string; context: string; roles: string[]; difficulty: string; industry: string | null; prompts: Prompt[] }
+type ScenarioData = { id: string; slug: string; title: string; summary: string; context: string; roles: string[]; difficulty: string; industry: string | null; prompts: Prompt[]; aiEnabled?: boolean }
 type Feedback = { overallAssessment: string; strengths: string[]; blindSpots: string[]; improvements: string[]; followUpQuestion: string; score: number }
 type RubricCriterion = { criterion: string; description: string }
 type SelfAssessment = "missed" | "partial" | "covered"
@@ -55,6 +55,8 @@ export default function ScenarioPage() {
   const [selfAssessment, setSelfAssessment] = useState<SelfAssessment | null>(null)
   const [savingAssessment, setSavingAssessment] = useState(false)
   const [levelUp, setLevelUp] = useState<{ level: number; name: string } | null>(null)
+  const [useAI, setUseAI] = useState(false)
+  const [aiGenerated, setAiGenerated] = useState(false)
 
   useEffect(() => {
     if (status === "loading") return
@@ -91,11 +93,12 @@ export default function ScenarioPage() {
     const res = await fetch(`/api/scenarios/${slug}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ responses: scenario.prompts.map((p) => ({ promptId: p.id, response: responses[p.id] ?? "" })) }),
+      body: JSON.stringify({ responses: scenario.prompts.map((p) => ({ promptId: p.id, response: responses[p.id] ?? "" })), useAI }),
     })
     if (res.ok) {
       const data = await res.json()
       setFeedback(data.feedback)
+      setAiGenerated(!!data.aiGenerated)
       if (data.rubric) setRubric(data.rubric)
       if (data.leveledUp) setLevelUp({ level: data.newLevel, name: data.levelName })
       setPhase("feedback")
@@ -256,6 +259,18 @@ export default function ScenarioPage() {
                 </button>
               ) : (
                 <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+                    <button
+                      onClick={() => setUseAI((v) => !v)}
+                      aria-label="Toggle AI feedback"
+                      style={{ width: 32, height: 18, borderRadius: 9, background: useAI ? C.ink : C.line, border: "none", cursor: "pointer", position: "relative", transition: "background 150ms", flexShrink: 0 }}
+                    >
+                      <span style={{ position: "absolute", top: 3, left: useAI ? 15 : 3, width: 12, height: 12, borderRadius: "50%", background: "#F8F7F5", transition: "left 150ms" }} />
+                    </button>
+                    <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: useAI ? C.ink : C.sub }}>
+                      AI FEEDBACK
+                    </span>
+                  </div>
                   <button
                     onClick={handleSubmit}
                     disabled={!canAdvance || submitting}
@@ -276,7 +291,9 @@ export default function ScenarioPage() {
           <div>
             <div style={{ marginBottom: 32 }}>
               <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.14em", color: C.good }}>✓ SCENARIO COMPLETE{session ? ` — +${getPoints("scenario", scenario.difficulty)} PTS` : ""}</div>
-              <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.14em", color: C.sub, marginTop: 4 }}>EXPERT PERSPECTIVE — WHAT STRONG RESPONSES ADDRESS</div>
+              <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.14em", color: C.sub, marginTop: 4 }}>
+                {aiGenerated ? "AI FEEDBACK — PERSONALISED TO YOUR RESPONSES" : "EXPERT PERSPECTIVE — WHAT STRONG RESPONSES ADDRESS"}
+              </div>
               {levelUp && <LevelUpBanner level={levelUp.level} name={levelUp.name} />}
             </div>
 

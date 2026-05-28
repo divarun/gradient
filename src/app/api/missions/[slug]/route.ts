@@ -7,17 +7,13 @@ import { isMissionFree } from "@/config/access"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 import { calculateLevel, getLevelLabel } from "@/lib/utils"
 import { getPoints } from "@/config/scoring"
+import { generateMissionFeedback, type MissionFeedback } from "@/lib/feedback"
+import { isAIEnabled } from "@/lib/ai"
 import { z } from "zod"
-
-type MissionFeedback = {
-  assessment: string
-  highlights: string[]
-  suggestions: string[]
-  nextSteps: string[]
-}
 
 const submitSchema = z.object({
   response: z.string().min(1, "Response is required").max(50000, "Response too long"),
+  useAI: z.boolean().optional(),
 })
 
 const assessSchema = z.object({
@@ -30,7 +26,7 @@ export async function GET(
 ) {
   const dbMission = await db.mission.findUnique({ where: { slug: params.slug } })
   if (dbMission) {
-    return NextResponse.json(dbMission)
+    return NextResponse.json({ ...dbMission, aiEnabled: isAIEnabled() })
   }
 
   const staticMission = sampleMissions.find((m) => m.slug === params.slug)
@@ -38,7 +34,7 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 })
   }
 
-  return NextResponse.json({ ...staticMission, id: staticMission.slug })
+  return NextResponse.json({ ...staticMission, id: staticMission.slug, aiEnabled: isAIEnabled() })
 }
 
 export async function POST(
@@ -71,12 +67,21 @@ export async function POST(
     return NextResponse.json({ error: parsed.error.errors[0].message }, { status: 400 })
   }
 
-  const { response } = parsed.data
+  const { response, useAI } = parsed.data
   const missionData = dbMission ?? staticMission!
-  const staticFeedback = (missionData as any).staticFeedback as MissionFeedback | undefined
+  const checklist = (missionData.checklist ?? []) as string[]
 
-  const feedback: MissionFeedback = staticFeedback ?? {
-    assessment: missionData.staticGuidance,
+  const aiFeedback = await generateMissionFeedback({
+    title: missionData.title,
+    instructions: (missionData as any).instructions ?? "",
+    checklist,
+    submission: response,
+    useAI,
+  })
+
+  const staticFeedback = (missionData as any).staticFeedback as MissionFeedback | undefined
+  const feedback: MissionFeedback = aiFeedback ?? staticFeedback ?? {
+    assessment: (missionData as any).staticGuidance ?? "",
     highlights: [],
     suggestions: [],
     nextSteps: ["Re-read the checklist and verify your submission covers each point", "Share with a peer for feedback on your reasoning"],
@@ -122,7 +127,7 @@ export async function POST(
     leveledUp = newLevel > oldLevel
   }
 
-  return NextResponse.json({ feedback, leveledUp, newLevel, levelName })
+  return NextResponse.json({ feedback, leveledUp, newLevel, levelName, aiGenerated: !!aiFeedback })
 }
 
 export async function PATCH(

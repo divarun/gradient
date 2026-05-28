@@ -24,7 +24,7 @@ function clearMissionDraft(slug: string) {
   try { localStorage.removeItem(missionDraftKey(slug)) } catch {}
 }
 
-type MissionData = { id: string; slug: string; title: string; description: string; instructions: string; roles: string[]; difficulty: string; staticGuidance: string; checklist: string[] }
+type MissionData = { id: string; slug: string; title: string; description: string; instructions: string; roles: string[]; difficulty: string; staticGuidance: string; checklist: string[]; aiEnabled?: boolean }
 type MissionFeedback = { assessment: string; highlights: string[]; suggestions: string[]; nextSteps: string[] }
 type ChecklistScore = "yes" | "partial" | "no"
 type SelfAssessment = "missed" | "partial" | "covered"
@@ -53,6 +53,8 @@ export default function MissionPage() {
   const [savingAssessment, setSavingAssessment] = useState(false)
   const [hasDraft, setHasDraft] = useState(false)
   const [levelUp, setLevelUp] = useState<{ level: number; name: string } | null>(null)
+  const [useAI, setUseAI] = useState(false)
+  const [aiGenerated, setAiGenerated] = useState(false)
 
   useEffect(() => {
     if (status === "loading") return
@@ -77,11 +79,12 @@ export default function MissionPage() {
     const res = await fetch(`/api/missions/${slug}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ response }),
+      body: JSON.stringify({ response, useAI }),
     })
     if (res.ok) {
       const data = await res.json()
       setFeedback(data.feedback)
+      setAiGenerated(!!data.aiGenerated)
       clearMissionDraft(slug)
       setHasDraft(false)
       if (data.leveledUp && session) setLevelUp({ level: data.newLevel, name: data.levelName })
@@ -199,6 +202,19 @@ export default function MissionPage() {
               onBlur={(e) => (e.target.style.borderColor = C.line)}
             />
 
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14 }}>
+              <button
+                onClick={() => setUseAI((v) => !v)}
+                aria-label="Toggle AI feedback"
+                style={{ width: 32, height: 18, borderRadius: 9, background: useAI ? C.ink : C.line, border: "none", cursor: "pointer", position: "relative", transition: "background 150ms", flexShrink: 0 }}
+              >
+                <span style={{ position: "absolute", top: 3, left: useAI ? 15 : 3, width: 12, height: 12, borderRadius: "50%", background: "#F8F7F5", transition: "left 150ms" }} />
+              </button>
+              <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: useAI ? C.ink : C.sub }}>
+                AI FEEDBACK
+              </span>
+            </div>
+
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
                 <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.06em", color: C.sub }}>
@@ -237,7 +253,7 @@ export default function MissionPage() {
               </div>
               {levelUp && <LevelUpBanner level={levelUp.level} name={levelUp.name} />}
               <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.14em", color: C.sub, marginTop: 4 }}>
-                EXPERT PERSPECTIVE — WHAT STRONG SUBMISSIONS ADDRESS
+                {aiGenerated ? "AI FEEDBACK — PERSONALISED TO YOUR SUBMISSION" : "EXPERT PERSPECTIVE — WHAT STRONG SUBMISSIONS ADDRESS"}
               </div>
             </div>
 

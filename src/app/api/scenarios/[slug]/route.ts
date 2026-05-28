@@ -7,16 +7,9 @@ import { isScenarioFree } from "@/config/access"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 import { calculateLevel, getLevelLabel } from "@/lib/utils"
 import { getPoints } from "@/config/scoring"
+import { generateScenarioFeedback, type ScenarioFeedback } from "@/lib/feedback"
+import { isAIEnabled } from "@/lib/ai"
 import { z } from "zod"
-
-type ScenarioFeedback = {
-  overallAssessment: string
-  strengths: string[]
-  blindSpots: string[]
-  improvements: string[]
-  followUpQuestion: string
-  score: number
-}
 
 const submitSchema = z.object({
   responses: z.array(
@@ -25,6 +18,7 @@ const submitSchema = z.object({
       response: z.string().max(50000),
     })
   ).min(1, "At least one response required"),
+  useAI: z.boolean().optional(),
 })
 
 const assessSchema = z.object({
@@ -41,7 +35,7 @@ export async function GET(
 
   if (dbScenario) {
     const { rubric: _r, staticFeedback: _sf, ...safe } = dbScenario
-    return NextResponse.json(safe)
+    return NextResponse.json({ ...safe, aiEnabled: isAIEnabled() })
   }
 
   const staticScenario = sampleScenarios.find((s) => s.slug === params.slug)
@@ -50,7 +44,7 @@ export async function GET(
   }
 
   const { rubric: _r, staticFeedback: _sf, ...safe } = staticScenario as any
-  return NextResponse.json({ ...safe, id: staticScenario.slug })
+  return NextResponse.json({ ...safe, id: staticScenario.slug, aiEnabled: isAIEnabled() })
 }
 
 export async function POST(
@@ -83,12 +77,23 @@ export async function POST(
     return NextResponse.json({ error: parsed.error.errors[0].message }, { status: 400 })
   }
 
-  const { responses } = parsed.data
+  const { responses, useAI } = parsed.data
 
   const scenarioData = dbScenario ?? staticScenario!
-  const staticFeedback = scenarioData.staticFeedback as any
+  const rubric = ((scenarioData as any).rubric ?? []) as Array<{ criterion: string; description: string }>
+  const prompts = ((scenarioData as any).prompts ?? []) as Array<{ id: string; question: string; followUp: string | null }>
 
-  const feedback: ScenarioFeedback = (staticFeedback as ScenarioFeedback) ?? {
+  const aiFeedback = await generateScenarioFeedback({
+    title: scenarioData.title,
+    context: (scenarioData as any).context ?? "",
+    prompts,
+    rubric,
+    responses,
+    useAI,
+  })
+
+  const staticFeedback = scenarioData.staticFeedback as ScenarioFeedback | null | undefined
+  const feedback: ScenarioFeedback = aiFeedback ?? staticFeedback ?? {
     overallAssessment: "Review your response against the scenario context and rubric criteria.",
     strengths: [],
     blindSpots: [],
@@ -139,8 +144,7 @@ export async function POST(
     leveledUp = newLevel > oldLevel
   }
 
-  const rubric = (scenarioData as any).rubric ?? []
-  return NextResponse.json({ feedback, rubric, leveledUp, newLevel, levelName })
+  return NextResponse.json({ feedback, rubric, leveledUp, newLevel, levelName, aiGenerated: !!aiFeedback })
 }
 
 export async function PATCH(
