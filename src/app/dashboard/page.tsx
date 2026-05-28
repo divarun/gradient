@@ -201,11 +201,59 @@ export default async function DashboardPage() {
     return Array.isArray(dbMatch?.prompts) ? (dbMatch.prompts as HeroPrompt[]) : []
   })()
 
-  type ActivityItem = { id: string; type: "scenario" | "mission"; title: string; slug: string; score: number | null; points: number; date: Date }
+  type ActivityItem = { id: string; type: "scenario" | "mission"; title: string; slug: string; score: number | null; points: number; date: Date; selfAssessment: string | null }
   const activity: ActivityItem[] = [
-    ...recentScenarios.map(a => ({ id: a.id, type: "scenario" as const, title: a.scenario.title, slug: a.scenario.slug, score: a.score, points: a.score !== null ? getPoints("scenario", a.scenario.difficulty) : 0, date: a.createdAt })),
-    ...recentMissions.map(m => ({ id: m.id, type: "mission" as const, title: m.mission.title, slug: m.mission.slug, score: null, points: getPoints("mission", m.mission.difficulty), date: m.completedAt })),
+    ...recentScenarios.map(a => ({ id: a.id, type: "scenario" as const, title: a.scenario.title, slug: a.scenario.slug, score: a.score, points: a.score !== null ? getPoints("scenario", a.scenario.difficulty) : 0, date: a.createdAt, selfAssessment: (a as any).selfAssessment ?? null })),
+    ...recentMissions.map(m => ({ id: m.id, type: "mission" as const, title: m.mission.title, slug: m.mission.slug, score: null, points: getPoints("mission", m.mission.difficulty), date: m.completedAt, selfAssessment: (m as any).selfAssessment ?? null })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 4)
+
+  // Score trend: compare most recent scored scenario to the one before it
+  const scoredByDate = [...recentScenarios]
+    .filter(a => a.score !== null)
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+  const latestScoredId = scoredByDate.length > 0 ? scoredByDate[scoredByDate.length - 1].id : null
+  const scoreTrend = scoredByDate.length >= 2
+    ? (scoredByDate[scoredByDate.length - 1].score! - scoredByDate[scoredByDate.length - 2].score!)
+    : null
+
+  // Role-specific completion counts
+  const roleModulesTotal = moduleList.filter(m => m.roles.includes(userRole)).length
+  const roleModulesDone = moduleList.filter(m => m.roles.includes(userRole) && m.done).length
+  const roleScenarioItems = (scenarioList as Array<{ id: string; slug: string; roles: string[] }>).filter(s => s.roles.includes(userRole))
+  const roleScenariosDone = roleScenarioItems.filter(s => completedScenarioIds.includes(s.id)).length
+  const roleMissionsTotal = missionList.filter(m => m.roles.includes(userRole)).length
+  const roleMissionsDone = missionList.filter(m => m.roles.includes(userRole) && m.done).length
+
+  // Recommendation reason for hero scenario
+  const heroChallengeSlugs = CHALLENGE_SCENARIO_SLUGS[biggestChallenge] ?? []
+  const heroGoalSlugs = new Set(userGoals.flatMap(g => GOAL_SCENARIO_SLUGS[g] ?? []))
+  const recommendReason = nextScenario
+    ? heroChallengeSlugs.includes(nextScenario.slug) ? "your biggest challenge"
+      : heroGoalSlugs.has(nextScenario.slug) ? "your stated goals"
+      : null
+    : null
+
+  // Completions by area
+  const AREA_SLUGS: Record<string, string[]> = {
+    Conceptual:  ["hallucinating-executive-demo", "broken-prompt", "ai-code-dont-understand", "audit-ai-feature"],
+    Vendor:      ["ai-vendor-evaluation", "competitor-launched-ai", "chatbot-nobody-wanted", "evaluate-vendor-claim"],
+    Workflow:    ["half-team-claude-code", "ai-pr-security-bug", "expensive-ai-endpoint", "identify-ai-workflow", "improve-workflow-with-ai", "design-prompt-system", "write-ai-feature-brief", "dependency-audit-ai-code", "write-prompt-playbook"],
+    Execution:   ["agent-went-rogue", "build-eval-first", "senior-refuses-ai", "junior-ai-dependence", "board-ai-roadmap", "cto-cut-juniors", "designing-the-eval", "autonomy-creep", "manager-wants-velocity", "draft-ai-policy", "write-ai-premortem", "create-ai-evaluation-plan"],
+  }
+  const doneScenarioSlugs = new Set(
+    (scenarioList as Array<{ id: string; slug: string }>)
+      .filter(s => completedScenarioIds.includes(s.id))
+      .map(s => s.slug)
+  )
+  const doneMissionSlugs = new Set(missionList.filter(m => m.done).map(m => m.slug))
+  const areaCompletions = Object.fromEntries(
+    Object.entries(AREA_SLUGS).map(([area, slugs]) => [
+      area,
+      { done: slugs.filter(s => doneScenarioSlugs.has(s) || doneMissionSlugs.has(s)).length, total: slugs.length },
+    ])
+  )
+
+  const SELF_LABELS: Record<string, string> = { missed: "Missed", partial: "Partial", covered: "Covered" }
 
   const userName = user?.name?.split(" ")[0] ?? "there"
 
@@ -264,6 +312,11 @@ export default async function DashboardPage() {
           <strong style={{ color: "#1A1814" }}>{nextLevelPts !== undefined ? `/ ${nextLevelPts} PTS` : "PTS"}</strong>
           {ptsToNext !== null && ` · ${ptsToNext} to ${getLevelLabel(level + 1)} →`}
         </span>
+        <span style={{ marginLeft: "auto", display: "flex", gap: 14, flexWrap: "wrap" as const }}>
+          <span>{userRole} · <strong style={{ color: "#1A1814" }}>{roleModulesDone}/{roleModulesTotal}</strong> modules</span>
+          <span><strong style={{ color: "#1A1814" }}>{roleScenariosDone}/{roleScenarioItems.length}</strong> scenarios</span>
+          <span><strong style={{ color: "#1A1814" }}>{roleMissionsDone}/{roleMissionsTotal}</strong> missions</span>
+        </span>
       </div>
 
       {/* Decision-forward hero scenario */}
@@ -277,7 +330,7 @@ export default async function DashboardPage() {
         }}>
           <div style={{ position: "absolute", left: -1, top: -1, bottom: -1, width: 3, background: "#1A1814" }} />
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 18, fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.14em", color: "#65605A", textTransform: "uppercase" }}>
-            <span>— Recommended scenario · for you</span>
+            <span>— Recommended · {recommendReason ? `matched to ${recommendReason}` : "for your role"}</span>
             <span>{nextScenario.roles.join("/")} · {DIFF_LABEL[nextScenario.difficulty] ?? nextScenario.difficulty}</span>
           </div>
           <h2 style={{ margin: 0, fontFamily: '"Instrument Serif", serif', fontWeight: 400, fontSize: 44, lineHeight: 1.04, letterSpacing: "-0.02em", color: "#1A1814" }}>
@@ -357,10 +410,35 @@ export default async function DashboardPage() {
         </div>
       )}
 
+      {/* Completions by area */}
+      {(roleModulesDone + roleScenariosDone + roleMissionsDone) > 0 && (
+        <div style={{ border: "1px solid #DDDCD9", background: "#F0EFEB", padding: "22px 24px", marginBottom: 28 }}>
+          <Kicker>Progress by area</Kicker>
+          <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: 14, marginTop: 14 }}>
+            {Object.entries(areaCompletions).map(([area, { done, total }]) => (
+              <div key={area} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.12em", textTransform: "uppercase", color: "#65605A" }}>{area}</div>
+                <div style={{ height: 3, background: "#DDDCD9", borderRadius: 2, overflow: "hidden" }}>
+                  <div style={{ height: "100%", width: `${total > 0 ? Math.round((done / total) * 100) : 0}%`, background: "#1A1814", borderRadius: 2, transition: "width 400ms" }} />
+                </div>
+                <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: "#1A1814" }}>
+                  <strong>{done}</strong><span style={{ color: "#65605A" }}>/{total}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Recent activity */}
       {activity.length > 0 && (
         <div style={{ border: "1px solid #DDDCD9", background: "#F0EFEB", padding: "22px 24px" }}>
-          <Kicker>Recent activity · last {activity.length}</Kicker>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+            <Kicker>Recent activity · last {activity.length}</Kicker>
+            <Link href="/dashboard/history" style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.1em", color: "#65605A", textDecoration: "none", textTransform: "uppercase" }}>
+              Full history →
+            </Link>
+          </div>
           <div style={{ marginTop: 8 }}>
             {activity.map((item, i) => (
               <div
@@ -378,11 +456,23 @@ export default async function DashboardPage() {
                   <Link href={`/${item.type === "scenario" ? "scenarios" : "missions"}/${item.slug}`} style={{ color: "inherit", textDecoration: "none" }}>
                     {item.title}
                   </Link>
-                  {item.type === "scenario" && item.score !== null && (
-                    <span style={{ marginLeft: 10, fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: "#65605A", letterSpacing: "0.08em" }}>
-                      SCORE {item.score}/10
-                    </span>
-                  )}
+                  <span style={{ marginLeft: 10, fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: "#65605A", letterSpacing: "0.08em", display: "inline-flex", gap: 8, alignItems: "center" }}>
+                    {item.type === "scenario" && item.score !== null && (
+                      <>
+                        <span>SCORE {item.score}/10</span>
+                        {item.id === latestScoredId && scoreTrend !== null && (
+                          <span style={{ color: scoreTrend > 0 ? "#2C5F4F" : scoreTrend < 0 ? "#B94A3A" : "#65605A" }}>
+                            {scoreTrend > 0 ? "↑" : scoreTrend < 0 ? "↓" : "→"}
+                          </span>
+                        )}
+                      </>
+                    )}
+                    {item.selfAssessment && (
+                      <span style={{ color: item.selfAssessment === "covered" ? "#2C5F4F" : item.selfAssessment === "partial" ? "#65605A" : "#B94A3A" }}>
+                        {SELF_LABELS[item.selfAssessment]}
+                      </span>
+                    )}
+                  </span>
                 </div>
                 <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 12, color: "#1A1814", textAlign: "right" }}>
                   {item.points > 0 ? `+${item.points}` : "—"}

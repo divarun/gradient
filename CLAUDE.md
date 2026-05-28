@@ -50,8 +50,10 @@ src/
       modules/[slug]/       — Module read + completion tracking
       scenarios/[slug]/     — Scenario attempt submission
       missions/[slug]/      — Mission submission
+      user/history/         — Authenticated user history (past attempts + feedback)
     admin/                  — Admin panel pages (Basic Auth via middleware)
     dashboard/              — Authenticated user dashboard
+    dashboard/history/      — Full feedback history page
     learn/[slug]/           — Module reader
     scenarios/[slug]/       — Scenario interface
     missions/[slug]/        — Mission interface

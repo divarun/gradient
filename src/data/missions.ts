@@ -38,6 +38,10 @@ export const sampleMissions = [
   { ...designPromptSystem,       enabled: true  },  // IC        INTERMEDIATE
 
   // --- FUTURE WAVES ---
+  { ...dependencyAuditAiCode,    enabled: true  },  // IC        INTERMEDIATE
+  { ...writePromptPlaybook,      enabled: true  },  // EM/IC     INTERMEDIATE
+
+  // --- FUTURE WAVES ---
   { ...redTeamAiWorkflow,        enabled: false },
   { ...runBiasCheck,             enabled: false },
   { ...writeAiPostmortem,        enabled: false },
@@ -45,9 +49,7 @@ export const sampleMissions = [
   { ...draftAiProductPrinciples, enabled: false },
   { ...auditTeamAiUsage,         enabled: false },
   { ...mapAiSkillGaps,           enabled: false },
-  { ...dependencyAuditAiCode,    enabled: false },
   { ...draftPersonalAiPolicy,    enabled: false },
-  { ...writePromptPlaybook,      enabled: false },
   { ...evaluateVendorBenchmark,  enabled: false },
   { ...designHitlProtocol,       enabled: false },
 ]

@@ -35,7 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
         <footer className="max-w-5xl mx-auto w-full px-4 py-4 md:px-14 md:py-6 border-t border-border flex items-center justify-between flex-wrap gap-3">
           <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: "#65605A" }}>
-            ASCENT · v{appConfig.version}
+            ASCENT · v{appConfig.version} · built {new Date(process.env.NEXT_PUBLIC_BUILD_TIME!).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" })}
           </span>
           <Link
             href={appConfig.bugReportUrl}

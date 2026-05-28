@@ -14,6 +14,7 @@ type Scenario = {
   difficulty: string
   industry: string | null
   completed: boolean
+  comingSoon?: boolean
 }
 
 const diffLabel: Record<string, string> = {
@@ -120,6 +121,18 @@ const DOSSIER: Record<string, { stakes: string; pressure: string; deadline: stri
     deadline: "Postmortem now.",
     calls: "Revoke access · tighten approval · establish policy · communicate",
   },
+  "ai-code-dont-understand": {
+    stakes: "Claude Code generated a working 380-line caching implementation. You understand it conceptually but couldn't reproduce it. Architecture review is tomorrow.",
+    pressure: "Your EM wants you to present it. Tests pass, but your understanding has gaps.",
+    deadline: "Architecture review tomorrow.",
+    calls: "Ship it · understand it first · delay · present honestly",
+  },
+  "manager-wants-velocity": {
+    stakes: "Your EM set a goal of doubling output by end of quarter. Two months in, your actual gain is 15%.",
+    pressure: "Mid-quarter check-in happening now. Other engineers are reportedly hitting 40%.",
+    deadline: "End of quarter.",
+    calls: "Accept the goal · push back with data · reframe the metric · propose alternatives",
+  },
 }
 
 // Top border color by primary role(s)
@@ -134,11 +147,11 @@ function getRoleBorderColor(roles: string[]): string {
 
 function RolePill({ role }: { role: string }) {
   const colors: Record<string, { border: string; color: string }> = {
-    PM:    { border: "#3A4A6B", color: "#3A4A6B" },
+    PM:      { border: "#3A4A6B", color: "#3A4A6B" },
     "PM/EM": { border: "#3A4A6B", color: "#3A4A6B" },
-    EM:    { border: "#6B4A3A", color: "#6B4A3A" },
+    EM:      { border: "#6B4A3A", color: "#6B4A3A" },
     "EM/IC": { border: "#6B4A3A", color: "#6B4A3A" },
-    IC:    { border: "#65605A", color: "#65605A" },
+    IC:      { border: "#65605A", color: "#65605A" },
   }
   const c = colors[role] ?? { border: "#DDDCD9", color: "#65605A" }
   return (
@@ -160,28 +173,8 @@ function RolePill({ role }: { role: string }) {
   )
 }
 
-function DiffPill({ children }: { children: React.ReactNode }) {
-  return (
-    <span style={{
-      fontFamily: '"JetBrains Mono", monospace',
-      fontSize: 10.5,
-      letterSpacing: "0.08em",
-      textTransform: "uppercase",
-      padding: "3px 7px",
-      border: "1px solid #DDDCD9",
-      borderRadius: 999,
-      color: "#65605A",
-      background: "transparent",
-      lineHeight: 1,
-      whiteSpace: "nowrap",
-    }}>
-      {children}
-    </span>
-  )
-}
-
 export function ScenariosList({ scenarios, isGuest }: { scenarios: Scenario[]; isGuest: boolean }) {
-  const { role, selectRole, resetAll, visible, showRoleFilter, mounted } = useContentFilters(scenarios)
+  const { role, selectRole, difficulty, selectDifficulty, resetAll, visible, showRoleFilter, mounted } = useContentFilters(scenarios)
 
   if (!mounted) return null
 
@@ -195,108 +188,87 @@ export function ScenariosList({ scenarios, isGuest }: { scenarios: Scenario[]; i
         role={role}
         showRoleFilter={showRoleFilter}
         onRoleChange={selectRole}
+        difficulty={difficulty}
+        onDifficultyChange={selectDifficulty}
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 14, marginTop: 24 }}>
         {visible.map(s => {
-          const locked = isGuest && !GUEST_SCENARIOS.has(s.slug)
-          const borderColor = getRoleBorderColor(s.roles)
+          const comingSoon = !!s.comingSoon
+          const locked = !comingSoon && isGuest && !GUEST_SCENARIOS.has(s.slug)
+          const borderColor = comingSoon ? "#DDDCD9" : getRoleBorderColor(s.roles)
           const dossier = DOSSIER[s.slug]
           const roleLabel = s.roles.join("/")
           const code = sCodes[s.id] ?? ""
-          const bg = locked ? "#EAE9E5" : "#F8F7F5"
+          const bg = comingSoon ? "#F0EFEB" : locked ? "#EAE9E5" : "#F8F7F5"
+          const href = locked ? "/signup" : `/scenarios/${s.slug}`
 
-          return (
-            <Link
-              key={s.id}
-              href={locked ? "/signup" : `/scenarios/${s.slug}`}
-              className="no-underline flex flex-col"
-              style={{
-                background: bg,
-                border: "1px solid #DDDCD9",
-                borderTop: `2px solid ${borderColor}`,
-                padding: "22px 24px 20px",
-                gap: 14,
-                position: "relative",
-                display: "flex",
-                flexDirection: "column",
-                opacity: locked ? 0.78 : 1,
-                transition: "background 140ms",
-              }}
-              onMouseEnter={e => { if (!locked) e.currentTarget.style.background = "#F0EFEB" }}
-              onMouseLeave={e => { e.currentTarget.style.background = bg }}
-            >
-              {/* Case header */}
-              <div style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                fontFamily: '"JetBrains Mono", monospace',
-                fontSize: 11,
-                letterSpacing: "0.14em",
-                color: "#65605A",
-                textTransform: "uppercase",
-                paddingBottom: 10,
-                borderBottom: "1px solid #DDDCD9",
-              }}>
+          const sharedStyle: React.CSSProperties = {
+            background: bg,
+            border: "1px solid #DDDCD9",
+            borderTop: `2px solid ${borderColor}`,
+            padding: "22px 24px 20px",
+            gap: 14,
+            position: "relative",
+            display: "flex",
+            flexDirection: "column",
+            opacity: locked ? 0.78 : comingSoon ? 0.65 : 1,
+            transition: "background 140ms",
+          }
+
+          const inner = (
+            <>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.14em", color: "#65605A", textTransform: "uppercase", paddingBottom: 10, borderBottom: "1px solid #DDDCD9" }}>
                 <span>Case <strong style={{ color: "#1A1814" }}>{code}</strong></span>
                 <span>{diffLabel[s.difficulty] ?? s.difficulty}</span>
               </div>
-
-              {/* Title */}
-              <h3 style={{
-                margin: 0,
-                fontFamily: '"Instrument Serif", serif',
-                fontWeight: 400,
-                fontSize: 24,
-                lineHeight: 1.08,
-                letterSpacing: "-0.01em",
-                color: "#1A1814",
-              }}>
+              <h3 style={{ margin: 0, fontFamily: '"Instrument Serif", serif', fontWeight: 400, fontSize: 24, lineHeight: 1.08, letterSpacing: "-0.01em", color: comingSoon ? "#A09890" : "#1A1814" }}>
                 {s.title}
               </h3>
-
-              {/* Dossier fields or summary */}
-              {dossier ? (
+              {comingSoon ? (
+                <p style={{ margin: 0, flex: 1, fontSize: 13.5, lineHeight: 1.55, color: "#A09890", fontStyle: "italic" }}>{s.summary}</p>
+              ) : dossier ? (
                 <div style={{ display: "grid", gridTemplateColumns: "78px 1fr", gap: "8px 14px", fontSize: 13, lineHeight: 1.4 }}>
-                  <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.12em", color: "#65605A", textTransform: "uppercase", paddingTop: 2 }}>Stakes</span>
-                  <span style={{ color: "#1A1814" }}>{dossier.stakes}</span>
-                  <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.12em", color: "#65605A", textTransform: "uppercase", paddingTop: 2 }}>Pressure</span>
-                  <span style={{ color: "#1A1814" }}>{dossier.pressure}</span>
-                  <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.12em", color: "#65605A", textTransform: "uppercase", paddingTop: 2 }}>Deadline</span>
-                  <span style={{ color: "#1A1814" }}>{dossier.deadline}</span>
-                  <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.12em", color: "#65605A", textTransform: "uppercase", paddingTop: 2 }}>Calls</span>
-                  <span style={{ color: "#65605A", fontStyle: "italic" }}>{dossier.calls}</span>
+                  {(["Stakes", "Pressure", "Deadline", "Calls"] as const).map((field) => (
+                    <>
+                      <span key={field + "-label"} style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.12em", color: "#65605A", textTransform: "uppercase", paddingTop: 2 }}>{field}</span>
+                      <span key={field + "-value"} style={{ color: field === "Calls" ? "#65605A" : "#1A1814", fontStyle: field === "Calls" ? "italic" : "normal" }}>
+                        {dossier[field.toLowerCase() as keyof typeof dossier]}
+                      </span>
+                    </>
+                  ))}
                 </div>
               ) : (
                 <p style={{ margin: 0, flex: 1, fontSize: 13.5, lineHeight: 1.55, color: "#65605A" }}>{s.summary}</p>
               )}
-
-              {/* Footer */}
-              <div style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                borderTop: "1px dashed #DDDCD9",
-                paddingTop: 12,
-                marginTop: "auto",
-              }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px dashed #DDDCD9", paddingTop: 12, marginTop: "auto" }}>
                 <div style={{ display: "flex", gap: 6 }}>
                   <RolePill role={roleLabel} />
-                  {s.completed && !locked && (
+                  {s.completed && !locked && !comingSoon && (
                     <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.08em", textTransform: "uppercase", padding: "3px 7px", border: "1px solid #2C5F4F", borderRadius: 999, color: "#2C5F4F", lineHeight: 1 }}>✓ done</span>
                   )}
                 </div>
-                {locked ? (
-                  <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: "#1A1814", textTransform: "uppercase" }}>
-                    🔒&nbsp;&nbsp;Account required →
-                  </span>
-                ) : (
-                  <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: "#1A1814", textTransform: "uppercase" }}>
-                    {s.completed ? "Review case →" : "Open case →"}
-                  </span>
-                )}
+                <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: comingSoon ? "#A09890" : "#1A1814", textTransform: "uppercase" }}>
+                  {comingSoon ? "Coming soon" : locked ? "🔒  Account required →" : s.completed ? "Review case →" : "Open case →"}
+                </span>
               </div>
+            </>
+          )
+
+          if (comingSoon) {
+            return <div key={s.id} className="flex flex-col" style={sharedStyle}>{inner}</div>
+          }
+
+          return (
+            <Link
+              key={s.id}
+              href={href}
+              className="no-underline flex flex-col"
+              style={sharedStyle}
+              onMouseEnter={e => { if (!locked) e.currentTarget.style.background = "#F0EFEB" }}
+              onMouseLeave={e => { e.currentTarget.style.background = bg }}
+            >
+              {inner}
             </Link>
           )
         })}

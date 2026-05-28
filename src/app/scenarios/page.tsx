@@ -16,7 +16,9 @@ export default async function ScenariosPage() {
     orderBy: { createdAt: "asc" },
   })
 
-  if (scenarios.length === 0) {
+  const usingDB = scenarios.length > 0
+
+  if (!usingDB) {
     scenarios = sampleScenarios.filter((s) => s.enabled).map((s) => ({
       id: s.slug,
       slug: s.slug,
@@ -34,10 +36,25 @@ export default async function ScenariosPage() {
     completedIds = progress?.completedScenarios ?? []
   }
 
-  const scenariosWithCompletion = scenarios.map((s) => ({
-    ...s,
-    completed: completedIds.includes(s.id),
-  }))
+  const enabledSlugs = new Set(scenarios.map((s) => s.slug))
+  const comingSoonItems = sampleScenarios
+    .filter((s) => !s.enabled && !enabledSlugs.has(s.slug))
+    .map((s) => ({
+      id: s.slug,
+      slug: s.slug,
+      title: s.title,
+      summary: s.summary,
+      roles: [...s.roles] as string[],
+      difficulty: s.difficulty,
+      industry: s.industry ?? null,
+      completed: false,
+      comingSoon: true as const,
+    }))
+
+  const scenariosWithCompletion = [
+    ...scenarios.map((s) => ({ ...s, completed: completedIds.includes(s.id), comingSoon: false as const })),
+    ...comingSoonItems,
+  ]
 
   return (
     <AppShell>

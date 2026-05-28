@@ -18,7 +18,7 @@ export default async function MissionsPage() {
 
   let missionList: Array<{
     id: string; slug: string; title: string; description: string;
-    roles: string[]; difficulty: string; completed: boolean
+    roles: string[]; difficulty: string; completed: boolean; comingSoon?: boolean
   }>
 
   let completedIds: string[] = []
@@ -36,6 +36,7 @@ export default async function MissionsPage() {
       roles: [...m.roles],
       difficulty: m.difficulty,
       completed: completedIds.includes(m.slug),
+      comingSoon: false as const,
     }))
   } else {
     missionList = missions.map((m) => ({
@@ -46,9 +47,25 @@ export default async function MissionsPage() {
       roles: m.roles,
       difficulty: m.difficulty,
       completed: completedIds.includes(m.id),
+      comingSoon: false as const,
     }))
   }
 
+  const enabledSlugs = new Set(missionList.map((m) => m.slug))
+  const comingSoonMissions = sampleMissions
+    .filter((m) => !m.enabled && !enabledSlugs.has(m.slug))
+    .map((m) => ({
+      id: m.slug,
+      slug: m.slug,
+      title: m.title,
+      description: m.description,
+      roles: [...m.roles] as string[],
+      difficulty: m.difficulty,
+      completed: false,
+      comingSoon: true as const,
+    }))
+
+  missionList = [...missionList, ...comingSoonMissions]
   missionList.sort((a, b) => DIFFICULTY_ORDER[a.difficulty] - DIFFICULTY_ORDER[b.difficulty])
 
   return (

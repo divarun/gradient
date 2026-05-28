@@ -60,6 +60,9 @@ export const sampleScenarios = [
   { ...chatbotNobodyWanted,        enabled: true  },  // EM     INTERMEDIATE
   { ...autonomyCreep,              enabled: true  },  // EM     ADVANCED
 
+  { ...aiCodeDontUnderstand,       enabled: true  },  // IC     INTERMEDIATE
+  { ...managerWantsVelocity,       enabled: true  },  // IC     INTERMEDIATE
+
   // --- FUTURE WAVES ---
   { ...aiFeatureScope,             enabled: false },
   { ...buildVsBuyDecision,         enabled: false },
@@ -77,9 +80,7 @@ export const sampleScenarios = [
   { ...measuringAiToolsValue,      enabled: false },
   { ...estimateAiFeature,          enabled: false },
   { ...promptIterationHell,        enabled: false },
-  { ...aiCodeDontUnderstand,       enabled: false },
   { ...redTeamYourFeature,         enabled: false },
-  { ...managerWantsVelocity,       enabled: false },
   { ...frozenPrompt,               enabled: false },
   { ...benchmarkTrap,              enabled: false },
 ]

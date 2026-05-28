@@ -1,11 +1,17 @@
 "use client"
 
 const ROLE_OPTIONS = ["ALL", "PM", "EM", "IC"] as const
+const DIFF_OPTIONS = ["ALL", "BEGINNER", "INTERMEDIATE", "ADVANCED"] as const
+const DIFF_LABELS: Record<string, string> = {
+  ALL: "All", BEGINNER: "Beginner", INTERMEDIATE: "Intermediate", ADVANCED: "Advanced",
+}
 
 interface FilterBarProps {
   role: string
   showRoleFilter: boolean
   onRoleChange: (r: string) => void
+  difficulty?: string
+  onDifficultyChange?: (d: string) => void
 }
 
 const ROLE_ACTIVE: Record<string, { bg: string; border: string }> = {
@@ -52,15 +58,30 @@ const rowLabel: React.CSSProperties = {
   flexShrink: 0,
 }
 
-export function FilterBar({ role, showRoleFilter, onRoleChange }: FilterBarProps) {
-  if (!showRoleFilter) return null
+export function FilterBar({ role, showRoleFilter, onRoleChange, difficulty, onDifficultyChange }: FilterBarProps) {
+  const showDiffFilter = !!onDifficultyChange && difficulty !== undefined
+  if (!showRoleFilter && !showDiffFilter) return null
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, paddingBottom: 20, borderBottom: "1px solid #DDDCD9", marginBottom: 0 }}>
-      <span style={rowLabel}>FILTER /</span>
-      {ROLE_OPTIONS.map(r => (
-        <button key={r} onClick={() => onRoleChange(r)} style={chipStyle(role === r, r)}>{r}</button>
-      ))}
+    <div style={{ paddingBottom: 20, borderBottom: "1px solid #DDDCD9", display: "flex", flexDirection: "column", gap: 10 }}>
+      {showRoleFilter && (
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span style={rowLabel}>ROLE /</span>
+          {ROLE_OPTIONS.map(r => (
+            <button key={r} onClick={() => onRoleChange(r)} style={chipStyle(role === r, r)}>{r}</button>
+          ))}
+        </div>
+      )}
+      {showDiffFilter && (
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span style={rowLabel}>LEVEL /</span>
+          {DIFF_OPTIONS.map(d => (
+            <button key={d} onClick={() => onDifficultyChange!(d)} style={chipStyle(difficulty === d, "ALL")}>
+              {DIFF_LABELS[d]}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

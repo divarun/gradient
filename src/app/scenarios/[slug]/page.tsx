@@ -436,6 +436,36 @@ export default function ScenarioPage() {
                 </button>
               )}
             </div>
+
+            {/* What to try next */}
+            <div style={{ marginTop: 32, paddingTop: 24, borderTop: `1px solid ${C.line}` }}>
+              <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.14em", color: C.sub, marginBottom: 14 }}>
+                WHAT TO TRY NEXT
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <a href="/missions" style={{ display: "flex", justifyContent: "space-between", padding: "12px 16px", border: `1px solid ${C.line}`, textDecoration: "none", color: C.ink, fontSize: 13.5 }}
+                  onMouseEnter={e => (e.currentTarget.style.background = "#F0EFEB")}
+                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+                >
+                  <span>Apply what you just decided — try a Mission</span>
+                  <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em" }}>→</span>
+                </a>
+                <a href="/scenarios" style={{ display: "flex", justifyContent: "space-between", padding: "12px 16px", border: `1px solid ${C.line}`, textDecoration: "none", color: C.ink, fontSize: 13.5 }}
+                  onMouseEnter={e => (e.currentTarget.style.background = "#F0EFEB")}
+                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+                >
+                  <span>Try another scenario</span>
+                  <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em" }}>→</span>
+                </a>
+                <a href="/learn" style={{ display: "flex", justifyContent: "space-between", padding: "12px 16px", border: `1px solid ${C.line}`, textDecoration: "none", color: C.ink, fontSize: 13.5 }}
+                  onMouseEnter={e => (e.currentTarget.style.background = "#F0EFEB")}
+                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+                >
+                  <span>Read the Foundation module behind this scenario</span>
+                  <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em" }}>→</span>
+                </a>
+              </div>
+            </div>
           </div>
         )}
 

@@ -103,8 +103,9 @@ Ascent/
 │   │   ├── page.tsx           # Landing page
 │   │   ├── login/
 │   │   ├── signup/
-│   │   ├── onboarding/        # 4-step persona + readiness wizard
+│   │   ├── onboarding/        # 2-step role + setup wizard
 │   │   ├── dashboard/         # Authenticated user hub
+│   │   │   └── history/       # Feedback history (all past attempts + submissions)
 │   │   ├── learn/             # Module list and individual module reader
 │   │   ├── scenarios/         # Scenario list and simulation player
 │   │   ├── missions/          # Mission list and submission form
@@ -124,6 +125,7 @@ Ascent/
 │   │       ├── profile/       # Profile update
 │   │       ├── bug-report/    # Bug report submission
 │   │       ├── feedback/      # Feedback submission
+│   │       ├── user/          # Authenticated user data (history)
 │   │       └── admin/         # Admin CRUD for content, bug reports, feedback
 │   │
 │   ├── components/

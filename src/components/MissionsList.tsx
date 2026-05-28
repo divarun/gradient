@@ -13,6 +13,7 @@ type Mission = {
   roles: string[]
   difficulty: string
   completed: boolean
+  comingSoon?: boolean
 }
 
 const TIER_ORDER = ["BEGINNER", "INTERMEDIATE", "ADVANCED"] as const
@@ -23,19 +24,19 @@ const TIER_META: Record<string, { code: string; name: string }> = {
   ADVANCED:     { code: "T03", name: "Advanced" },
 }
 
-function Checkbox({ checked, locked }: { checked: boolean; locked?: boolean }) {
+function Checkbox({ checked, locked, comingSoon }: { checked: boolean; locked?: boolean; comingSoon?: boolean }) {
   return (
     <div style={{
       width: 14,
       height: 14,
-      border: `1.4px solid ${checked ? "#2C5F4F" : "#8A857E"}`,
+      border: `1.4px solid ${comingSoon ? "#DDDCD9" : checked ? "#2C5F4F" : "#8A857E"}`,
       borderRadius: 3,
-      background: checked ? "#2C5F4F" : "transparent",
+      background: comingSoon ? "transparent" : checked ? "#2C5F4F" : "transparent",
       position: "relative",
       flexShrink: 0,
       opacity: locked ? 0.4 : 1,
     }}>
-      {checked && (
+      {checked && !comingSoon && (
         <div style={{
           position: "absolute",
           left: 3,
@@ -52,7 +53,7 @@ function Checkbox({ checked, locked }: { checked: boolean; locked?: boolean }) {
 }
 
 export function MissionsList({ missions, isGuest }: { missions: Mission[]; isGuest: boolean }) {
-  const { role, selectRole, resetAll, visible, showRoleFilter, mounted } = useContentFilters(missions)
+  const { role, selectRole, difficulty, selectDifficulty, resetAll, visible, showRoleFilter, mounted } = useContentFilters(missions)
 
   if (!mounted) return null
 
@@ -71,7 +72,7 @@ export function MissionsList({ missions, isGuest }: { missions: Mission[]; isGue
     missionCodes[m.id] = `M${String(mGlobal).padStart(2, "0")}`
   })
 
-  const submittedCount = visible.filter(m => m.completed).length
+  const submittedCount = visible.filter(m => m.completed && !m.comingSoon).length
   const hasAny = visible.length > 0
 
   return (
@@ -80,6 +81,8 @@ export function MissionsList({ missions, isGuest }: { missions: Mission[]; isGue
         role={role}
         showRoleFilter={showRoleFilter}
         onRoleChange={selectRole}
+        difficulty={difficulty}
+        onDifficultyChange={selectDifficulty}
       />
 
       {hasAny && (
@@ -97,7 +100,7 @@ export function MissionsList({ missions, isGuest }: { missions: Mission[]; isGue
           flexWrap: "wrap",
         }}>
           <span><strong style={{ color: "#1A1814" }}>{submittedCount}</strong> submitted</span>
-          <span><strong style={{ color: "#1A1814" }}>{visible.length - submittedCount}</strong> queued</span>
+          <span><strong style={{ color: "#1A1814" }}>{visible.filter(m => !m.comingSoon && !m.completed).length}</strong> queued</span>
           <span style={{ marginLeft: "auto" }}>+40 pts per submission</span>
         </div>
       )}
@@ -114,19 +117,13 @@ export function MissionsList({ missions, isGuest }: { missions: Mission[]; isGue
           const meta = TIER_META[tier]
           return (
             <div key={tier} style={{ marginBottom: 22 }}>
-              <div style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 14,
-                padding: "10px 0 12px",
-                borderBottom: "1px solid #1A1814",
-                marginBottom: 0,
-              }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 0 12px", borderBottom: "1px solid #1A1814", marginBottom: 0 }}>
                 <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.14em", color: "#65605A", textTransform: "uppercase" }}>{meta.code}</span>
                 <span style={{ fontFamily: '"Instrument Serif", serif', fontSize: 22, lineHeight: 1, letterSpacing: "-0.01em", color: "#1A1814" }}>{meta.name}</span>
               </div>
               {items.map(m => {
-                const locked = isGuest && !GUEST_MISSIONS.has(m.slug)
+                const comingSoon = !!m.comingSoon
+                const locked = !comingSoon && isGuest && !GUEST_MISSIONS.has(m.slug)
                 const code = missionCodes[m.id] ?? ""
                 const rowClass = "no-underline grid items-center [grid-template-columns:24px_1fr_auto] md:[grid-template-columns:24px_48px_1fr_auto]"
                 const rowStyle: React.CSSProperties = {
@@ -134,33 +131,47 @@ export function MissionsList({ missions, isGuest }: { missions: Mission[]; isGue
                   padding: "16px 4px",
                   borderBottom: "1px solid #E5E4E0",
                   color: "#1A1814",
+                  opacity: comingSoon ? 0.6 : 1,
                 }
-                return locked ? (
-                  <Link
-                    key={m.id}
-                    href="/signup"
-                    className={rowClass}
-                    style={{ ...rowStyle, opacity: 0.7 }}
-                    onMouseEnter={e => (e.currentTarget.style.background = "#F0EFEB")}
-                    onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
-                  >
-                    <Checkbox checked={false} locked />
-                    <span className="hidden md:inline" style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: "#65605A" }}>{code}</span>
-                    <div>
-                      <div style={{ fontSize: 15, fontWeight: 500, color: "#65605A", marginBottom: 4 }}>{m.title}</div>
-                      <div style={{ fontSize: 13, color: "#A09890", lineHeight: 1.5, maxWidth: 580 }}>Account required to attempt this mission.</div>
+
+                if (comingSoon) {
+                  return (
+                    <div key={m.id} className="grid items-center [grid-template-columns:24px_1fr_auto] md:[grid-template-columns:24px_48px_1fr_auto]" style={rowStyle}>
+                      <Checkbox checked={false} comingSoon />
+                      <span className="hidden md:inline" style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: "#65605A" }}>{code}</span>
+                      <div>
+                        <div style={{ fontSize: 15, fontWeight: 500, color: "#A09890", marginBottom: 4 }}>{m.title}</div>
+                        <div style={{ fontSize: 13, color: "#A09890", lineHeight: 1.5, maxWidth: 580 }}>{m.description}</div>
+                      </div>
+                      <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: "#A09890", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+                        Coming soon
+                      </div>
                     </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: "#65605A", textTransform: "uppercase", whiteSpace: "nowrap" }}>
-                      <span>{m.roles.join("/")}</span>
-                      <span style={{ color: "#1A1814" }}>→</span>
-                    </div>
-                  </Link>
-                ) : (
-                  <Link
-                    key={m.id}
-                    href={`/missions/${m.slug}`}
-                    className={rowClass}
-                    style={rowStyle}
+                  )
+                }
+
+                if (locked) {
+                  return (
+                    <Link key={m.id} href="/signup" className={rowClass} style={{ ...rowStyle, opacity: 0.7 }}
+                      onMouseEnter={e => (e.currentTarget.style.background = "#F0EFEB")}
+                      onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+                    >
+                      <Checkbox checked={false} locked />
+                      <span className="hidden md:inline" style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: "#65605A" }}>{code}</span>
+                      <div>
+                        <div style={{ fontSize: 15, fontWeight: 500, color: "#65605A", marginBottom: 4 }}>{m.title}</div>
+                        <div style={{ fontSize: 13, color: "#A09890", lineHeight: 1.5, maxWidth: 580 }}>Account required to attempt this mission.</div>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: "#65605A", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+                        <span>{m.roles.join("/")}</span>
+                        <span style={{ color: "#1A1814" }}>→</span>
+                      </div>
+                    </Link>
+                  )
+                }
+
+                return (
+                  <Link key={m.id} href={`/missions/${m.slug}`} className={rowClass} style={rowStyle}
                     onMouseEnter={e => (e.currentTarget.style.background = "#E8E6E1")}
                     onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
                   >
