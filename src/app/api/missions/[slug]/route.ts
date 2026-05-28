@@ -51,10 +51,6 @@ export async function POST(
 ) {
   const session = await getServerSession(authOptions)
 
-  if (!isMissionFree(params.slug) && !session) {
-    return NextResponse.json({ error: "Sign in to access this mission" }, { status: 403 })
-  }
-
   const ip = getClientIp(req)
   const rateLimitKey = session?.user?.id ? `mission:${session.user.id}` : `mission:${ip}`
   if (!rateLimit(rateLimitKey, 10, 60_000)) {
@@ -70,7 +66,18 @@ export async function POST(
     return NextResponse.json({ error: "Not found" }, { status: 404 })
   }
 
-  const parsed = submitSchema.safeParse(await req.json())
+  const isFree = dbMission?.isUnlocked ?? isMissionFree(params.slug)
+  if (!isFree && !session) {
+    return NextResponse.json({ error: "Sign in to access this mission" }, { status: 403 })
+  }
+
+  let rawBody: unknown
+  try {
+    rawBody = await req.json()
+  } catch {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
+  }
+  const parsed = submitSchema.safeParse(rawBody)
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.errors[0].message }, { status: 400 })
   }

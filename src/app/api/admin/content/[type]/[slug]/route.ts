@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { Prisma } from "@prisma/client"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
@@ -69,7 +70,10 @@ export async function GET(_req: NextRequest, { params }: Params) {
       return NextResponse.json(record)
     }
     return NextResponse.json({ error: "Invalid type" }, { status: 400 })
-  } catch {
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
+      return NextResponse.json({ error: "Not found" }, { status: 404 })
+    }
     return NextResponse.json({ error: "Failed to fetch" }, { status: 500 })
   }
 }
@@ -105,7 +109,10 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     revalidatePath("/admin/content")
 
     return NextResponse.json({ ok: true })
-  } catch {
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
+      return NextResponse.json({ error: "Not found" }, { status: 404 })
+    }
     return NextResponse.json({ error: "Failed to update" }, { status: 500 })
   }
 }
