@@ -207,6 +207,14 @@ NEXTAUTH_SECRET=            # Random secret — generate with: openssl rand -bas
 ADMIN_USERNAME=             # Admin panel username
 ADMIN_PASSWORD=             # Admin panel password
 DISABLE_ADMIN_RATE_LIMIT=   # Set to "true" for local Docker runs only — never set in production
+
+# AI feedback (optional — falls back to static feedback when not set)
+AI_PROVIDER=                # nvidia (default) | openai | anthropic | ollama
+NVIDIA_API_KEY=             # NVIDIA NIM key — get one at build.nvidia.com (default provider)
+OPENAI_API_KEY=             # OpenAI key (if AI_PROVIDER=openai)
+ANTHROPIC_API_KEY=          # Anthropic key (if AI_PROVIDER=anthropic)
+OLLAMA_BASE_URL=            # Ollama base URL — defaults to http://localhost:11434 (if AI_PROVIDER=ollama)
+AI_MODEL=                   # Optional: override the model (e.g. meta/llama-3.3-70b-instruct)
 ```
 
 Never commit `.env.local`. Never log env var values.

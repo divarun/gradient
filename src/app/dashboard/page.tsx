@@ -138,7 +138,7 @@ export default async function DashboardPage() {
     db.module.findMany({ where: { published: true, enabled: true }, orderBy: { order: "asc" } }),
     db.scenario.findMany({
       where: { published: true, enabled: true },
-      select: { id: true, slug: true, title: true, summary: true, roles: true, difficulty: true },
+      select: { id: true, slug: true, title: true, summary: true, roles: true, difficulty: true, prompts: true },
       orderBy: { createdAt: "asc" },
     }),
     db.mission.findMany({
@@ -158,8 +158,7 @@ export default async function DashboardPage() {
   const level = calculateLevel(currentPoints)
   const levelName = getLevelLabel(level)
   const nextLevelPts = SCORING.levels.find((l) => l.level === level + 1)?.minPoints
-    ?? SCORING.levels[SCORING.levels.length - 1].minPoints
-  const ptsToNext = nextLevelPts - currentPoints
+  const ptsToNext = nextLevelPts !== undefined ? nextLevelPts - currentPoints : null
   const completedModuleIds = progress?.completedModules ?? []
   const completedScenarioIds = progress?.completedScenarios ?? []
   const completedMissionIds = progress?.completedMissions ?? []
@@ -192,10 +191,15 @@ export default async function DashboardPage() {
     biggestChallenge, CHALLENGE_MISSION_SLUGS, aiFamiliarity, userGoals, GOAL_MISSION_SLUGS,
   )[0] ?? null
 
-  // Full scenario data (with prompts) from sampleScenarios for the hero
-  const fullNextScenario = nextScenario
-    ? sampleScenarios.find(s => s.slug === nextScenario.slug) ?? null
-    : null
+  // Prompts for the hero scenario — check static data first, fall back to DB record
+  type HeroPrompt = { id: string; question: string }
+  const nextScenarioPrompts: HeroPrompt[] = (() => {
+    if (!nextScenario) return []
+    const staticMatch = sampleScenarios.find(s => s.slug === nextScenario.slug)
+    if (staticMatch) return staticMatch.prompts
+    const dbMatch = dbScenarios.find(s => s.slug === nextScenario.slug)
+    return Array.isArray(dbMatch?.prompts) ? (dbMatch.prompts as HeroPrompt[]) : []
+  })()
 
   type ActivityItem = { id: string; type: "scenario" | "mission"; title: string; slug: string; score: number | null; points: number; date: Date }
   const activity: ActivityItem[] = [
@@ -207,7 +211,9 @@ export default async function DashboardPage() {
 
   // Ridge bar visual for compact strip (proportional fill)
   const ridgeHeights = [4, 6, 8, 10, 12, 14, 16, 18, 14, 10, 6, 10, 14, 18, 16, 12]
-  const fillBars = Math.round((currentPoints / (nextLevelPts || 600)) * ridgeHeights.length)
+  const fillBars = nextLevelPts !== undefined
+    ? Math.round((currentPoints / nextLevelPts) * ridgeHeights.length)
+    : ridgeHeights.length
 
   return (
     <AppShell>
@@ -218,7 +224,7 @@ export default async function DashboardPage() {
           A decision is waiting.
         </h1>
         <p style={{ marginTop: 14, marginBottom: 0, fontSize: 16, lineHeight: 1.6, color: "#65605A" }}>
-          {level < 4
+          {ptsToNext !== null
             ? `Pick one up. You're ${ptsToNext} point${ptsToNext === 1 ? "" : "s"} from ${getLevelLabel(level + 1)} — but that's not the point. The reps are.`
             : `You've reached Leader. Keep going — new content is added regularly.`}
         </p>
@@ -254,8 +260,9 @@ export default async function DashboardPage() {
           ))}
         </div>
         <span>
-          {currentPoints} <strong style={{ color: "#1A1814" }}>/ {nextLevelPts} PTS</strong>
-          {level < 4 && ` · ${ptsToNext} to ${getLevelLabel(level + 1)} →`}
+          {currentPoints}{" "}
+          <strong style={{ color: "#1A1814" }}>{nextLevelPts !== undefined ? `/ ${nextLevelPts} PTS` : "PTS"}</strong>
+          {ptsToNext !== null && ` · ${ptsToNext} to ${getLevelLabel(level + 1)} →`}
         </span>
       </div>
 
@@ -280,9 +287,9 @@ export default async function DashboardPage() {
             <em style={{ fontStyle: "italic", color: "#65605A" }}>The situation — </em>
             {nextScenario.summary}
           </div>
-          {fullNextScenario?.prompts && fullNextScenario.prompts.length > 0 && (
+          {nextScenarioPrompts.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-3" style={{ marginTop: 24, gap: 18, borderTop: "1px dashed #DDDCD9", paddingTop: 20 }}>
-              {fullNextScenario.prompts.slice(0, 3).map((p, i) => (
+              {nextScenarioPrompts.slice(0, 3).map((p, i) => (
                 <div key={p.id} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.14em", color: "#65605A", textTransform: "uppercase" }}>Prompt 0{i + 1}</span>
                   <span style={{ fontSize: 13.5, lineHeight: 1.45, color: "#1A1814" }}>{p.question}</span>

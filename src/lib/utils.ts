@@ -11,8 +11,10 @@ export function getLevelLabel(level: number): string {
 }
 
 export function calculateLevel(points: number): number {
-  const sorted = [...SCORING.levels].sort((a, b) => b.minPoints - a.minPoints)
-  return sorted.find((l) => points >= l.minPoints)?.level ?? 1
+  for (let i = SCORING.levels.length - 1; i >= 0; i--) {
+    if (points >= SCORING.levels[i].minPoints) return SCORING.levels[i].level
+  }
+  return 1
 }
 
 export const DIFFICULTY_ORDER: Record<string, number> = { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 }
