@@ -5,13 +5,18 @@ import { AppShell } from "@/components/layout/AppShell"
 import { sampleModules } from "@/data/modules"
 import { ModuleList } from "@/components/ModuleList"
 import { DIFFICULTY_ORDER } from "@/lib/utils"
+import { getLearningPaths } from "@/lib/learning-paths"
+import { LearningSteps } from "@/components/LearningSteps"
 
 export const revalidate = 60
 
 export default async function LearnPage() {
   const session = await getServerSession(authOptions)
 
-  let modules = await db.module.findMany({ where: { published: true, enabled: true }, orderBy: { order: "asc" } })
+  const [modules, paths] = await Promise.all([
+    db.module.findMany({ where: { published: true, enabled: true }, orderBy: { order: "asc" } }),
+    getLearningPaths(),
+  ])
 
   let completedIds: string[] = []
 
@@ -59,6 +64,21 @@ export default async function LearnPage() {
           Text-first. Read what&apos;s relevant; skip what isn&apos;t. Modules don&apos;t gate each other. New content lands on a release schedule.
         </p>
       </div>
+
+      {paths.length > 0 && (
+        <section id="learning-paths" aria-labelledby="learning-paths-title" className="mb-10 scroll-mt-6">
+          <h2 id="learning-paths-title" className="mb-4 text-2xl font-medium">Learning paths</h2>
+          <div className="grid gap-6 lg:grid-cols-3">
+            {paths.map(path => (
+              <article key={path.role}>
+                <p className="mb-1 text-sm text-muted-foreground">{path.role}</p>
+                <h3 className="mb-3 text-lg font-medium">{path.title}</h3>
+                <LearningSteps steps={path.steps} isGuest={!session} />
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <ModuleList modules={displayModules} isGuest={!session} />
     </AppShell>

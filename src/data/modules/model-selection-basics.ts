@@ -2,12 +2,14 @@ export const modelSelectionBasics = {
   slug: "model-selection-basics",
   title: "Model Selection Basics",
   summary:
-    "GPT-4o, Claude, Gemini, Llama — how to think about choosing between AI models, what benchmarks actually measure, and how to run evaluations that predict production performance.",
+    "Compare AI models on quality, latency, and cost, and design evaluations that predict production performance.",
   difficulty: "INTERMEDIATE" as const,
   roles: ["PM", "EM", "IC"] as const,
   tags: ["models", "evaluation", "decision-making"],
   order: 6,
   content: `## Model Selection Basics
+
+**Last reviewed:** December 7, 2026.
 
 The model landscape changes every few months. Specific model comparisons are outdated by the time you read them. What matters is developing a framework for evaluating models for your use case — one that works regardless of which models exist when you're reading this.
 
@@ -15,17 +17,17 @@ The model landscape changes every few months. Specific model comparisons are out
 
 Before selecting a model, understand the tier structure. Each tier involves real tradeoffs, not just a quality gradient.
 
-**Frontier models (GPT-4o, Claude Sonnet/Opus, Gemini Pro/Ultra):**
-The highest-capability models available via API. Best general reasoning, instruction following, and multi-step task performance. Most expensive, typically highest latency. Data goes to vendor servers. The default starting point for new use cases before optimization.
+**Higher-capability models:**
+Use a higher-capability candidate to establish a quality baseline on hard tasks. Measure its latency and cost on your own inputs, and verify how the deployment handles your data.
 
-**Reasoning models (o3, o1, Claude with extended thinking):**
+**Models with configurable reasoning:**
 A distinct tier optimized for problems requiring multi-step logical reasoning, math, and code. These models "think" before responding — generating an internal chain of reasoning that isn't shown to the user. Higher latency (seconds to minutes for hard problems), higher cost, but substantially better on tasks requiring deep reasoning. Use for complex analysis, difficult coding problems, and multi-step logical tasks. Don't use for simple generation tasks where the reasoning overhead adds cost without benefit.
 
-**Mid-tier models (GPT-4o mini, Claude Haiku, Gemini Flash):**
-5–15x cheaper than frontier models with 70–85% of the capability on most tasks. The correct default for high-volume production workloads once you've validated that quality is sufficient. Many teams run on frontier models in production because they started there and never re-evaluated.
+**Smaller or lower-cost models:**
+Test a lower-cost candidate against the same evaluation set. Check whether it meets your quality threshold on common and costly failure cases. Compare cost per successful task, including retries and human review.
 
 **Open-weight models (Llama 3, Mistral, Qwen, Gemma, DeepSeek):**
-Weights are public; you run inference yourself or via hosting services (Together AI, Replicate, Fireworks). Data stays on your infrastructure. No per-token API cost after infrastructure. Operationally complex. The gap with frontier models has narrowed significantly on many tasks. Strong options for: data-sensitive applications, high-volume workloads where economics justify infrastructure, and specific tasks where fine-tuning a smaller model outperforms prompting a larger one.
+Available weights let you self-host inference or use a managed service. Self-hosting gives you control over where inputs are processed, with infrastructure and operating costs. A managed service has its own data terms and pricing. Check the model license and benchmark both deployment options against your workload.
 
 **Specialized models:**
 Separate selection decisions entirely — not substitutes for general models:

@@ -9,6 +9,8 @@ export const aiEthicsBias = {
   order: 13,
   content: `## AI Ethics & Bias
 
+**Last reviewed:** December 7, 2026.
+
 AI bias isn't a bug you fix before shipping. It's a structural property of how models are built — and managing it is an ongoing product responsibility, not a one-time review.
 
 ### Where Bias Comes From
@@ -74,7 +76,7 @@ Classic example: using zip code as a feature in a credit model. Zip code correla
 
 **US law:** Disparate impact can trigger liability under anti-discrimination statutes (Fair Housing Act, Equal Credit Opportunity Act, Title VII) even without discriminatory intent. This applies to lending, hiring, housing, and healthcare. The CFPB and EEOC have both issued guidance specifically addressing algorithmic decision-making.
 
-**EU AI Act (entered into force August 2024):** Categorizes AI systems by risk level and applies on a phased schedule. Prohibited AI practices took effect February 2025. High-risk categories — employment, education, credit, law enforcement, healthcare, critical infrastructure — face mandatory conformity assessments, bias audits, human oversight requirements, and transparency obligations; these rules apply from August 2026 (Annex III systems) and August 2027 (AI embedded in regulated products). This applies to any company deploying into the EU market regardless of where the company is based.
+**EU AI Act (status as of December 2026):** The Act applies in phases. Prohibitions on certain AI practices began applying in February 2025. The AI Omnibus extended the start dates for high-risk rules to 2 December 2027 for Annex III systems and 2 August 2028 for high-risk AI embedded in regulated products. Check the intended use and your organization’s role before mapping the applicable requirements. [European Commission implementation update](https://digital-strategy.ec.europa.eu/en/news/ai-omnibus-enters-force).
 
 **NIST AI Risk Management Framework:** A voluntary US framework that has become a de facto standard for enterprise AI risk management. Organizes risk management around four functions: Govern, Map, Measure, Manage. Increasingly referenced in procurement requirements and regulatory guidance.
 

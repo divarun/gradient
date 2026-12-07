@@ -10,6 +10,7 @@ import { getPoints } from "@/config/scoring"
 import { generateScenarioFeedback, type ScenarioFeedback } from "@/lib/feedback"
 import { isAIEnabled } from "@/lib/ai"
 import { z } from "zod"
+import { getRelatedLearningSteps } from "@/lib/learning-paths"
 
 type ScenarioLike = {
   title: string
@@ -43,7 +44,7 @@ export async function GET(
 
   if (dbScenario) {
     const { rubric: _r, staticFeedback: _sf, ...safe } = dbScenario
-    return NextResponse.json({ ...safe, aiEnabled: isAIEnabled() })
+    return NextResponse.json({ ...safe, aiEnabled: isAIEnabled(), learningSteps: await getRelatedLearningSteps("scenarios", params.slug) })
   }
 
   const staticScenario = sampleScenarios.find((s) => s.slug === params.slug)
@@ -52,7 +53,7 @@ export async function GET(
   }
 
   const { rubric: _r, staticFeedback: _sf, ...safe } = staticScenario as any
-  return NextResponse.json({ ...safe, id: staticScenario.slug, aiEnabled: isAIEnabled() })
+  return NextResponse.json({ ...safe, id: staticScenario.slug, aiEnabled: isAIEnabled(), learningSteps: await getRelatedLearningSteps("scenarios", params.slug) })
 }
 
 export async function POST(
@@ -112,14 +113,16 @@ export async function POST(
     useAI,
   })
 
-  const feedback: ScenarioFeedback = aiFeedback ?? content.staticFeedback ?? {
+  const feedback = aiFeedback ?? content.staticFeedback ?? {
     overallAssessment: "Review your response against the scenario context and rubric criteria.",
     strengths: [],
     blindSpots: [],
     improvements: [],
     followUpQuestion: "",
-    score: 5,
   }
+
+  const source = aiFeedback ? "ai" : content.staticFeedback ? "model-answer" : "rubric"
+  const resultFeedback = { ...feedback, source, score: aiFeedback?.score ?? null }
 
   let leveledUp = false
   let newLevel = 1
@@ -137,8 +140,8 @@ export async function POST(
           userId: session.user.id,
           scenarioId: dbScenario.id,
           responses,
-          feedback,
-          score: feedback.score,
+          feedback: resultFeedback,
+          score: resultFeedback.score,
           completedAt: new Date(),
         },
       })
@@ -163,7 +166,7 @@ export async function POST(
     leveledUp = newLevel > oldLevel
   }
 
-  return NextResponse.json({ feedback, rubric: content.rubric ?? [], leveledUp, newLevel, levelName, aiGenerated: !!aiFeedback })
+  return NextResponse.json({ feedback: resultFeedback, rubric: content.rubric ?? [], leveledUp, newLevel, levelName, aiGenerated: !!aiFeedback })
 }
 
 export async function PATCH(

@@ -5,6 +5,7 @@ import { db } from "@/lib/db"
 import { AppShell } from "@/components/layout/AppShell"
 import { calculateLevel, getLevelLabel, DIFFICULTY_ORDER } from "@/lib/utils"
 import { SCORING, getPoints } from "@/config/scoring"
+import { getEvaluationScore } from "@/lib/feedback-source"
 import Link from "next/link"
 import { sampleModules } from "@/data/modules"
 import { sampleScenarios } from "@/data/scenarios"
@@ -201,20 +202,19 @@ export default async function DashboardPage() {
     return Array.isArray(dbMatch?.prompts) ? (dbMatch.prompts as HeroPrompt[]) : []
   })()
 
-  type ActivityItem = { id: string; type: "scenario" | "mission"; title: string; slug: string; score: number | null; points: number; date: Date; selfAssessment: string | null }
+  type ActivityItem = { id: string; type: "scenario" | "mission"; title: string; slug: string; score: number | null; completed: boolean; date: Date; selfAssessment: string | null }
   const activity: ActivityItem[] = [
-    ...recentScenarios.map(a => ({ id: a.id, type: "scenario" as const, title: a.scenario.title, slug: a.scenario.slug, score: a.score, points: a.score !== null ? getPoints("scenario", a.scenario.difficulty) : 0, date: a.createdAt, selfAssessment: (a as any).selfAssessment ?? null })),
-    ...recentMissions.map(m => ({ id: m.id, type: "mission" as const, title: m.mission.title, slug: m.mission.slug, score: null, points: getPoints("mission", m.mission.difficulty), date: m.completedAt, selfAssessment: (m as any).selfAssessment ?? null })),
+    ...recentScenarios.map(a => ({ id: a.id, type: "scenario" as const, title: a.scenario.title, slug: a.scenario.slug, score: getEvaluationScore(a), completed: a.completedAt !== null, date: a.createdAt, selfAssessment: a.selfAssessment })),
+    ...recentMissions.map(m => ({ id: m.id, type: "mission" as const, title: m.mission.title, slug: m.mission.slug, score: null, completed: true, date: m.completedAt, selfAssessment: m.selfAssessment })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 4)
 
-  // Score trend: compare most recent scored scenario to the one before it
-  const scoredByDate = [...recentScenarios]
-    .filter(a => a.score !== null)
-    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-  const latestScoredId = scoredByDate.length > 0 ? scoredByDate[scoredByDate.length - 1].id : null
-  const scoreTrend = scoredByDate.length >= 2
-    ? (scoredByDate[scoredByDate.length - 1].score! - scoredByDate[scoredByDate.length - 2].score!)
-    : null
+  const evaluatedAttempts = recentScenarios.flatMap(attempt => {
+    const score = getEvaluationScore(attempt)
+    return score === null ? [] : [{ id: attempt.id, scenarioId: attempt.scenarioId, score }]
+  })
+  const latestEvaluation = evaluatedAttempts[0]
+  const previousEvaluation = evaluatedAttempts.slice(1).find(attempt => attempt.scenarioId === latestEvaluation?.scenarioId)
+  const scoreTrend = latestEvaluation && previousEvaluation ? latestEvaluation.score - previousEvaluation.score : null
 
   // Role-specific completion counts
   const roleModulesTotal = moduleList.filter(m => m.roles.includes(userRole)).length
@@ -436,7 +436,7 @@ export default async function DashboardPage() {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
             <Kicker>Recent activity · last {activity.length}</Kicker>
             <Link href="/dashboard/history" style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.1em", color: "#65605A", textDecoration: "none", textTransform: "uppercase" }}>
-              Full history →
+              Feedback history →
             </Link>
           </div>
           <div style={{ marginTop: 8 }}>
@@ -459,9 +459,9 @@ export default async function DashboardPage() {
                   <span style={{ marginLeft: 10, fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: "#65605A", letterSpacing: "0.08em", display: "inline-flex", gap: 8, alignItems: "center" }}>
                     {item.type === "scenario" && item.score !== null && (
                       <>
-                        <span>SCORE {item.score}/10</span>
-                        {item.id === latestScoredId && scoreTrend !== null && (
-                          <span style={{ color: scoreTrend > 0 ? "#2C5F4F" : scoreTrend < 0 ? "#B94A3A" : "#65605A" }}>
+                        <span>AI {item.score}/10</span>
+                        {item.id === latestEvaluation?.id && scoreTrend !== null && (
+                          <span title="Compared with your previous AI evaluation for this scenario" style={{ color: scoreTrend > 0 ? "#2C5F4F" : scoreTrend < 0 ? "#B94A3A" : "#65605A" }}>
                             {scoreTrend > 0 ? "↑" : scoreTrend < 0 ? "↓" : "→"}
                           </span>
                         )}
@@ -469,13 +469,13 @@ export default async function DashboardPage() {
                     )}
                     {item.selfAssessment && (
                       <span style={{ color: item.selfAssessment === "covered" ? "#2C5F4F" : item.selfAssessment === "partial" ? "#65605A" : "#B94A3A" }}>
-                        {SELF_LABELS[item.selfAssessment]}
+                        Self-assessment · {SELF_LABELS[item.selfAssessment]}
                       </span>
                     )}
                   </span>
                 </div>
                 <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 12, color: "#1A1814", textAlign: "right" }}>
-                  {item.points > 0 ? `+${item.points}` : "—"}
+                  {item.completed ? "Completed" : "Attempted"}
                 </div>
               </div>
             ))}

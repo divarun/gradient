@@ -163,6 +163,30 @@ Full environment variable reference and setup guide: [detailed.md](detailed.md)
 
 ---
 
+## Deploying on Vercel with Supabase
+
+Ascent uses Supabase as PostgreSQL through Prisma. Account sign-in uses NextAuth.
+
+In your Supabase project's **Connect** dialog, copy the shared pooler URLs. Set these server-side environment variables for the Vercel project and in the shell where you run Prisma:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | Transaction pooler URL on port `6543` with `pgbouncer=true` |
+| `DIRECT_URL` | Session pooler URL on port `5432` for migrations |
+
+Use a separate Supabase database for Vercel previews. Keep both URLs private. For a Prisma-only project, disable the Supabase Data API if you do not use it.
+
+For a **new, empty Ascent database**, run these commands with both URLs pointing at the target project:
+
+```bash
+npm run db:migrate:deploy
+npm run db:seed
+```
+
+If moving an existing deployment, migrate its PostgreSQL data and Prisma migration history before switching Vercel to the new URLs. The seed command installs the bundled curriculum and can overwrite content edited in the admin panel. It does not transfer accounts, submissions, or progress.
+
+Deploy after the target schema and content are ready. See the [Supabase Prisma setup guide](https://supabase.com/docs/guides/database/prisma) for connection details.
+
 ## Points and levels
 
 Users earn points for completing content. Points are difficulty-weighted and configurable in `src/config/scoring.ts` — no values are hardcoded elsewhere.
@@ -183,6 +207,14 @@ Users earn points for completing content. Points are difficulty-weighted and con
 ---
 
 ## Adding content
+
+For a revision to an existing Foundation lesson, edit its source file and run this with the intended database in `DATABASE_URL`:
+
+```bash
+npm run db:publish-lessons -- model-selection-basics ai-coding-assistants
+```
+
+This updates the body, summary, and quiz for the specified lessons in one transaction. Publication settings and other catalog entries are preserved. For lessons with time-sensitive claims, cite primary sources in the lesson Markdown and update its **Last reviewed** date after checking those claims.
 
 All content lives in `src/data/` as TypeScript files — one file per module, scenario, or mission. Register it in the corresponding index file, then re-seed.
 

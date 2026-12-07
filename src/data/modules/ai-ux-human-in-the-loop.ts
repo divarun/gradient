@@ -9,6 +9,8 @@ export const aiUxHumanInTheLoop = {
   order: 9,
   content: `## AI UX & Human-in-the-Loop Design
 
+**Last reviewed:** December 7, 2026.
+
 Most AI product failures are not model failures. They're design failures. How you expose AI output to users determines whether it helps or harms them — and whether they develop an accurate mental model of what the system can and can't do.
 
 ### Trust Calibration: The Central Design Problem
@@ -159,7 +161,7 @@ Build dashboards that track these metrics by feature, output type, and user segm
 
 Users have a right to know when AI is involved in producing content or decisions that affect them. This is both an ethical position and, increasingly, a legal requirement.
 
-**EU AI Act requirements:** The Act entered into force August 2024 on a phased schedule. Prohibited AI practices took effect February 2025. Transparency requirements (Article 50) — including disclosure that a system is AI when interacting with humans, and labeling of AI-generated content — apply from August 2026. High-risk AI systems in employment, education, credit, healthcare, and law enforcement face conformity assessments and mandatory transparency obligations, also from August 2026. Organizations should be building toward these requirements now.
+**EU AI Act requirements (status as of December 2026):** Article 50 transparency rules apply from 2 August 2026, including informing users when they interact with AI in covered cases. High-risk rules follow a separate schedule: 2 December 2027 for Annex III systems and 2 August 2028 for high-risk AI embedded in regulated products. Determine the requirements for your specific use case during design. [European Commission implementation update](https://digital-strategy.ec.europa.eu/en/news/ai-omnibus-enters-force).
 
 **US regulatory landscape:** The FTC has issued guidance on AI disclosure. Several states have passed or are considering disclosure requirements for AI-generated content, particularly in political advertising and consumer-facing automated decisions.
 

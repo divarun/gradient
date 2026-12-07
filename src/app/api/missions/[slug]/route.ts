@@ -10,6 +10,7 @@ import { getPoints } from "@/config/scoring"
 import { generateMissionFeedback, type MissionFeedback } from "@/lib/feedback"
 import { isAIEnabled } from "@/lib/ai"
 import { z } from "zod"
+import { getRelatedLearningSteps } from "@/lib/learning-paths"
 
 type MissionLike = {
   title: string
@@ -34,7 +35,7 @@ export async function GET(
 ) {
   const dbMission = await db.mission.findUnique({ where: { slug: params.slug } })
   if (dbMission) {
-    return NextResponse.json({ ...dbMission, aiEnabled: isAIEnabled() })
+    return NextResponse.json({ ...dbMission, aiEnabled: isAIEnabled(), learningSteps: await getRelatedLearningSteps("missions", params.slug) })
   }
 
   const staticMission = sampleMissions.find((m) => m.slug === params.slug)
@@ -42,7 +43,7 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 })
   }
 
-  return NextResponse.json({ ...staticMission, id: staticMission.slug, aiEnabled: isAIEnabled() })
+  return NextResponse.json({ ...staticMission, id: staticMission.slug, aiEnabled: isAIEnabled(), learningSteps: await getRelatedLearningSteps("missions", params.slug) })
 }
 
 export async function POST(
@@ -108,6 +109,9 @@ export async function POST(
     nextSteps: ["Re-read the checklist and verify your submission covers each point", "Share with a peer for feedback on your reasoning"],
   }
 
+  const source = aiFeedback ? "ai" : content.staticFeedback ? "model-answer" : "rubric"
+  const resultFeedback = { ...feedback, source }
+
   let leveledUp = false
   let newLevel = 1
   let levelName = "Aware"
@@ -124,7 +128,7 @@ export async function POST(
           userId: session.user.id,
           missionId: dbMission.id,
           response,
-          feedback,
+          feedback: resultFeedback,
         },
       })
 
@@ -148,7 +152,7 @@ export async function POST(
     leveledUp = newLevel > oldLevel
   }
 
-  return NextResponse.json({ feedback, leveledUp, newLevel, levelName, aiGenerated: !!aiFeedback })
+  return NextResponse.json({ feedback: resultFeedback, leveledUp, newLevel, levelName, aiGenerated: !!aiFeedback })
 }
 
 export async function PATCH(

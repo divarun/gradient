@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react"
 import Link from "next/link"
 import { MonoLabel, Panel, BulletList } from "@/components/detail-layout"
 import { C } from "@/lib/colors"
+import { FEEDBACK_LABELS, getEvaluationScore, getFeedbackSource } from "@/lib/feedback-source"
 
 type ScenarioFeedback = {
   overallAssessment: string
@@ -15,10 +16,11 @@ type ScenarioFeedback = {
   blindSpots: string[]
   improvements: string[]
   followUpQuestion: string
-  score: number
+  source?: string
 }
 
 type MissionFeedback = {
+  source?: string
   assessment: string
   highlights: string[]
   suggestions: string[]
@@ -60,11 +62,14 @@ function formatDate(iso: string) {
 function ScenarioCard({ attempt, index }: { attempt: ScenarioAttempt; index: number }) {
   const [open, setOpen] = useState(index === 0)
   const fb = attempt.feedback
+  const score = getEvaluationScore(attempt)
+  const source = getFeedbackSource(fb)
 
   return (
     <div style={{ border: "1px solid #DDDCD9", marginBottom: 10 }}>
       <button
         onClick={() => setOpen(v => !v)}
+        aria-expanded={open}
         style={{ width: "100%", padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" as const }}
       >
         <div style={{ display: "flex", flexDirection: "column" as const, gap: 4 }}>
@@ -74,14 +79,14 @@ function ScenarioCard({ attempt, index }: { attempt: ScenarioAttempt; index: num
           </span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 14, flexShrink: 0 }}>
-          {attempt.score !== null && (
+          {score !== null && (
             <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 12, letterSpacing: "0.08em", color: C.ink }}>
-              {attempt.score}/10
+              AI {score}/10
             </span>
           )}
           {attempt.selfAssessment && (
             <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.08em", color: SELF_COLOR[attempt.selfAssessment] ?? C.sub, textTransform: "uppercase" as const }}>
-              {SELF_LABEL[attempt.selfAssessment]}
+              Self-assessment · {SELF_LABEL[attempt.selfAssessment]}
             </span>
           )}
           <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 12, color: C.sub }}>{open ? "▲" : "▼"}</span>
@@ -92,7 +97,7 @@ function ScenarioCard({ attempt, index }: { attempt: ScenarioAttempt; index: num
         <div style={{ padding: "0 20px 20px", borderTop: "1px solid #DDDCD9" }}>
           <div style={{ paddingTop: 16, display: "flex", flexDirection: "column" as const, gap: 10 }}>
             <Panel>
-              <MonoLabel>Assessment</MonoLabel>
+              <MonoLabel>{FEEDBACK_LABELS[source]}</MonoLabel>
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: C.ink }}>{fb.overallAssessment}</p>
             </Panel>
             {fb.strengths.length > 0 && (
@@ -142,11 +147,13 @@ function ScenarioCard({ attempt, index }: { attempt: ScenarioAttempt; index: num
 function MissionCard({ submission, index }: { submission: MissionSubmission; index: number }) {
   const [open, setOpen] = useState(index === 0)
   const fb = submission.feedback
+  const source = getFeedbackSource(fb)
 
   return (
     <div style={{ border: "1px solid #DDDCD9", marginBottom: 10 }}>
       <button
         onClick={() => setOpen(v => !v)}
+        aria-expanded={open}
         style={{ width: "100%", padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" as const }}
       >
         <div style={{ display: "flex", flexDirection: "column" as const, gap: 4 }}>
@@ -158,7 +165,7 @@ function MissionCard({ submission, index }: { submission: MissionSubmission; ind
         <div style={{ display: "flex", alignItems: "center", gap: 14, flexShrink: 0 }}>
           {submission.selfAssessment && (
             <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.08em", color: SELF_COLOR[submission.selfAssessment] ?? C.sub, textTransform: "uppercase" as const }}>
-              {SELF_LABEL[submission.selfAssessment]}
+              Self-assessment · {SELF_LABEL[submission.selfAssessment]}
             </span>
           )}
           <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 12, color: C.sub }}>{open ? "▲" : "▼"}</span>
@@ -169,7 +176,7 @@ function MissionCard({ submission, index }: { submission: MissionSubmission; ind
         <div style={{ padding: "0 20px 20px", borderTop: "1px solid #DDDCD9" }}>
           <div style={{ paddingTop: 16, display: "flex", flexDirection: "column" as const, gap: 10 }}>
             <Panel>
-              <MonoLabel>Assessment</MonoLabel>
+              <MonoLabel>{FEEDBACK_LABELS[source]}</MonoLabel>
               <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: C.ink }}>{fb.assessment}</p>
             </Panel>
             {fb.highlights.length > 0 && (
@@ -209,9 +216,11 @@ function MissionCard({ submission, index }: { submission: MissionSubmission; ind
 }
 
 export default function HistoryPage() {
-  const { data: session, status } = useSession()
+  const { status } = useSession()
   const router = useRouter()
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [scenarioAttempts, setScenarioAttempts] = useState<ScenarioAttempt[]>([])
   const [missionSubmissions, setMissionSubmissions] = useState<MissionSubmission[]>([])
   const [tab, setTab] = useState<"scenarios" | "missions">("scenarios")
@@ -219,14 +228,22 @@ export default function HistoryPage() {
   useEffect(() => {
     if (status === "unauthenticated") { router.replace("/login"); return }
     if (status !== "authenticated") return
-    fetch("/api/user/history")
-      .then(r => r.json())
+    const controller = new AbortController()
+    setLoading(true)
+    setLoadError(false)
+    fetch("/api/user/history", { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error("Feedback history request failed")
+        return response.json()
+      })
       .then(({ scenarioAttempts, missionSubmissions }) => {
         setScenarioAttempts(scenarioAttempts ?? [])
         setMissionSubmissions(missionSubmissions ?? [])
-        setLoading(false)
       })
-  }, [status, router])
+      .catch(() => { if (!controller.signal.aborted) setLoadError(true) })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [status, router, retry])
 
   if (status === "loading" || loading) {
     return (
@@ -234,6 +251,15 @@ export default function HistoryPage() {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 300 }}>
           <Loader2 style={{ width: 18, height: 18, color: C.sub }} className="animate-spin" />
         </div>
+      </AppShell>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <AppShell>
+        <p role="alert">Couldn’t load your feedback history.</p>
+        <button type="button" onClick={() => setRetry(value => value + 1)} className="underline">Try again</button>
       </AppShell>
     )
   }
@@ -248,7 +274,7 @@ export default function HistoryPage() {
           Your feedback history.
         </h1>
         <p style={{ marginTop: 10, marginBottom: 0, fontSize: 15, color: "#65605A", lineHeight: 1.6 }}>
-          Every scenario and mission you&rsquo;ve submitted, with the feedback attached.
+          Feedback from up to 50 recent submissions in each category.
         </p>
       </div>
 

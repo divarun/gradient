@@ -9,6 +9,8 @@ export const aiCodingAssistants = {
   order: 8,
   content: `## AI Coding Assistants: What You Need to Know
 
+**Last reviewed:** December 7, 2026.
+
 AI coding assistants are the most widely adopted AI tool in software development. They're also widely misunderstood — both by the managers deploying them and the engineers using them every day.
 
 This module covers two things: what the tools are and how to evaluate them (EM focus), and how to use them effectively in practice (IC focus).
@@ -31,7 +33,7 @@ These are complete development environments built around an LLM. The key differe
 
 They also support multi-file edits in a single operation and natural language commands that modify code directly. The quality of output scales with the quality of context retrieval. A poorly indexed codebase produces worse results than a well-indexed one.
 
-Windsurf (formerly Codeium) has undergone significant ownership changes — OpenAI announced a $3B acquisition in 2025, but the deal collapsed and key Windsurf team members joined Google DeepMind via a licensing arrangement, while Windsurf continues operating as an independent company. Factor ownership uncertainty into long-term tooling decisions.
+Cognition acquired Windsurf in 2025. When evaluating an editor for a team rollout, check who operates the service, how the contract handles product or ownership changes, and whether you can export configurations if you switch tools. [Cognition’s acquisition announcement](https://cognition.com/blog/windsurf).
 
 **Agentic coding tools (Claude Code, Codex, Devin)**
 
@@ -217,7 +219,7 @@ When AI-generated code fails, the instinct is to feed the error back immediately
 
 ### The Productivity Question
 
-Published studies report productivity gains in the range of 10–55%, though a notable 2025 METR randomized controlled trial found developers estimated 20% gains but measured a 19% slowdown — a gap that makes workflow integration more consequential than tool selection alone.
+In an early-2025 randomized study, experienced open-source developers took 19% longer when allowed to use AI on tasks in repositories they knew well. A follow-up with later tools suggested possible speedups, but changes in who participated and how time was measured made the size uncertain. Use a trial on your own workflows and track completion time alongside review and rework. [METR’s follow-up and original study](https://metr.org/blog/2026-02-24-uplift-update/).
 
 **What typical studies measured:** Time-to-completion on isolated coding tasks. This captures what AI assistants are best at.
 

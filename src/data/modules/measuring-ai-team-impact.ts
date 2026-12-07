@@ -9,6 +9,8 @@ export const measuringAiTeamImpact = {
   order: 26,
   content: `## Measuring AI's Impact on Your Team
 
+**Last reviewed:** December 7, 2026.
+
 Every quarter, someone in leadership will ask you whether the AI tools your team adopted are actually working. If your answer is "velocity is up," you are measuring the wrong thing — and you may be building a case that falls apart when the bug reports start coming in.
 
 Measuring AI impact well is one of the most undervalued EM skills in the current moment. Teams that get it right make better investment decisions, catch problems before they compound, and build credibility with leadership. Teams that get it wrong either oversell tools that aren't delivering or miss early signals of quality degradation until it's expensive to fix.
@@ -39,7 +41,7 @@ Consider what gets missed in naive velocity measurement:
 
 ### The METR Study: Perceived vs. Actual Impact
 
-In 2025, METR conducted a randomized controlled trial measuring the actual productivity impact of AI coding tools on experienced developers. The results are among the most important data points any EM should understand.
+METR’s early-2025 randomized trial measured AI tool use by experienced open-source developers working in repositories they knew well. Its 2026 follow-up found possible speedups with later tools, but participant selection and timing problems made the size uncertain. Treat the trial below as a lesson in measurement design. [METR’s follow-up and original study](https://metr.org/blog/2026-02-24-uplift-update/).
 
 Developers estimated that the tools made them **20% more productive**. The controlled measurement showed a **19% slowdown**.
 

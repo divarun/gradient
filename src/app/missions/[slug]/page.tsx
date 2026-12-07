@@ -12,6 +12,9 @@ import { C } from "@/lib/colors"
 import { MonoLabel, Panel, BulletList } from "@/components/detail-layout"
 import { LevelUpBanner } from "@/components/LevelUpBanner"
 import { getPoints } from "@/config/scoring"
+import { ExerciseNextSteps } from "@/components/LearningSteps"
+import type { LearningStep } from "@/lib/learning-paths"
+import { FEEDBACK_LABELS, getFeedbackSource } from "@/lib/feedback-source"
 
 function missionDraftKey(slug: string) { return `ascent_mission_draft_${slug}` }
 function loadMissionDraft(slug: string): string {
@@ -24,8 +27,8 @@ function clearMissionDraft(slug: string) {
   try { localStorage.removeItem(missionDraftKey(slug)) } catch {}
 }
 
-type MissionData = { id: string; slug: string; title: string; description: string; instructions: string; roles: string[]; difficulty: string; staticGuidance: string; checklist: string[]; aiEnabled?: boolean }
-type MissionFeedback = { assessment: string; highlights: string[]; suggestions: string[]; nextSteps: string[] }
+type MissionData = { id: string; slug: string; title: string; description: string; instructions: string; roles: string[]; difficulty: string; staticGuidance: string; checklist: string[]; aiEnabled?: boolean; learningSteps?: LearningStep[] }
+type MissionFeedback = { assessment: string; highlights: string[]; suggestions: string[]; nextSteps: string[]; source?: string }
 type ChecklistScore = "yes" | "partial" | "no"
 type SelfAssessment = "missed" | "partial" | "covered"
 
@@ -253,7 +256,7 @@ export default function MissionPage() {
               </div>
               {levelUp && <LevelUpBanner level={levelUp.level} name={levelUp.name} />}
               <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.14em", color: C.sub, marginTop: 4 }}>
-                {aiGenerated ? "AI FEEDBACK — PERSONALISED TO YOUR SUBMISSION" : "EXPERT PERSPECTIVE — WHAT STRONG SUBMISSIONS ADDRESS"}
+                {FEEDBACK_LABELS[getFeedbackSource(feedback)]}
               </div>
               {useAI && !aiGenerated && (
                 <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10, letterSpacing: "0.08em", color: C.sub, marginTop: 6, opacity: 0.7 }}>
@@ -325,7 +328,8 @@ export default function MissionPage() {
 
             {/* Overall self-assessment */}
             <Panel style={{ marginBottom: 12 }}>
-              <MonoLabel>Overall: how well did your submission cover this mission?</MonoLabel>
+              <MonoLabel>Self-assessment</MonoLabel>
+              <p className="mb-3 text-sm text-muted-foreground">How well did your submission cover this mission?</p>
               {selfAssessment === null ? (
                 <div style={{ display: "flex", gap: 8 }}>
                   {SELF_ASSESSMENT_OPTIONS.map(({ value, label }) => (
@@ -389,35 +393,7 @@ export default function MissionPage() {
               )}
             </div>
 
-            {/* What to try next */}
-            <div style={{ marginTop: 32, paddingTop: 24, borderTop: `1px solid ${C.line}` }}>
-              <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.14em", color: C.sub, marginBottom: 14 }}>
-                WHAT TO TRY NEXT
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <a href="/scenarios" style={{ display: "flex", justifyContent: "space-between", padding: "12px 16px", border: `1px solid ${C.line}`, textDecoration: "none", color: C.ink, fontSize: 13.5 }}
-                  onMouseEnter={e => (e.currentTarget.style.background = "#F0EFEB")}
-                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
-                >
-                  <span>Test your judgment under pressure — try a Scenario</span>
-                  <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em" }}>→</span>
-                </a>
-                <a href="/missions" style={{ display: "flex", justifyContent: "space-between", padding: "12px 16px", border: `1px solid ${C.line}`, textDecoration: "none", color: C.ink, fontSize: 13.5 }}
-                  onMouseEnter={e => (e.currentTarget.style.background = "#F0EFEB")}
-                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
-                >
-                  <span>Try another mission</span>
-                  <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em" }}>→</span>
-                </a>
-                <a href="/learn" style={{ display: "flex", justifyContent: "space-between", padding: "12px 16px", border: `1px solid ${C.line}`, textDecoration: "none", color: C.ink, fontSize: 13.5 }}
-                  onMouseEnter={e => (e.currentTarget.style.background = "#F0EFEB")}
-                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
-                >
-                  <span>Read the Foundation module behind this mission</span>
-                  <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em" }}>→</span>
-                </a>
-              </div>
-            </div>
+            <ExerciseNextSteps steps={mission.learningSteps ?? []} isGuest={!session} />
           </div>
         )}
 

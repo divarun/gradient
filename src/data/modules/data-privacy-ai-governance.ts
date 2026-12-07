@@ -9,6 +9,8 @@ export const dataPrivacyAiGovernance = {
   order: 14,
   content: `## Data Privacy & AI Governance
 
+**Last reviewed:** December 7, 2026.
+
 Every time a user interacts with your AI feature, data moves. Understanding where it goes, who sees it, what your legal obligations are, and how to build systems that meet those obligations is no longer optional — it's a product requirement that compounds in complexity as you scale.
 
 ### The Core Problem: PII in Prompts
@@ -83,9 +85,9 @@ You don't need to be a lawyer. You need to know enough to identify when to invol
 **EU AI Act (entered into force August 2024, phased application):**
 Categorizes AI systems by risk and applies on a staggered schedule. Relevant for governance:
 - **Prohibited uses (in effect February 2025):** Real-time biometric surveillance in public spaces (with narrow exceptions), social scoring, subliminal manipulation, predictive policing based solely on profiling, emotion recognition at workplaces and schools. These are absolute prohibitions already in force.
-- **High-risk systems (rules apply August 2026):** Employment, education, credit, healthcare, law enforcement, critical infrastructure. Mandatory conformity assessment, bias audits, human oversight, transparency obligations, and registration in an EU database. Applies to any company deploying into the EU market. Organizations should be building toward compliance now.
-- **General purpose AI (GPAI) model obligations (in effect August 2025):** If you fine-tune or deploy foundation models, transparency and copyright compliance obligations now apply.
-- **Limited-risk systems (transparency rules apply August 2026):** Chatbots and AI-generated content must be disclosed as AI to users.
+- **High-risk systems:** The AI Omnibus extended the start dates to 2 December 2027 for Annex III systems and 2 August 2028 for high-risk AI embedded in regulated products. Verify the system’s classification and the obligations that apply to your role. [European Commission implementation update](https://digital-strategy.ec.europa.eu/en/news/ai-omnibus-enters-force).
+- **General-purpose AI (GPAI) models:** The AI Act’s GPAI obligations focus on model providers. They began applying in August 2025, with a transition until August 2027 for models placed on the EU market before 2 August 2025. A downstream team should identify which role it plays, especially after modifying a model. [European Commission guidance on GPAI providers](https://digital-strategy.ec.europa.eu/en/faqs/guidelines-obligations-general-purpose-ai-providers).
+- **Article 50 transparency:** Since 2 August 2026, covered systems have transparency duties that vary by use case, including informing people when they interact with AI and disclosing certain types of AI-generated content. [European Commission enforcement timeline](https://digital-strategy.ec.europa.eu/en/policies/enforcement-ai-act).
 
 **Sector-specific regulations:**
 HIPAA (US health data), FERPA (US education data), GLBA (US financial data), and their international equivalents layer on top of general privacy law. If your AI feature touches any of these domains, involve legal before shipping.
