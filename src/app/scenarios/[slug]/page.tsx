@@ -14,10 +14,14 @@ import { getPoints } from "@/config/scoring"
 import { ExerciseNextSteps } from "@/components/LearningSteps"
 import type { LearningStep } from "@/lib/learning-paths"
 import { FEEDBACK_LABELS, getFeedbackSource } from "@/lib/feedback-source"
+import { VendorCase } from "@/components/VendorCase"
+import { VENDOR_CASE_SLUG } from "@/lib/vendor-case"
 
 type Prompt = { id: string; question: string; followUp: string | null; modelAnswer?: string }
 type ScenarioData = { id: string; slug: string; title: string; summary: string; context: string; roles: string[]; difficulty: string; industry: string | null; prompts: Prompt[]; aiEnabled?: boolean; learningSteps?: LearningStep[] }
 type Feedback = { overallAssessment: string; strengths: string[]; blindSpots: string[]; improvements: string[]; followUpQuestion: string; score: number | null; source?: string }
+const MIN_RESPONSE_LENGTH = 51
+
 type RubricCriterion = { criterion: string; description: string }
 type SelfAssessment = "missed" | "partial" | "covered"
 
@@ -50,6 +54,7 @@ export default function ScenarioPage() {
   const [phase, setPhase] = useState<"context" | "prompts" | "feedback">("context")
   const [responses, setResponses] = useState<Record<string, string>>({})
   const [hasDraft, setHasDraft] = useState(false)
+  const [showWritten, setShowWritten] = useState(false)
   const [currentPrompt, setCurrentPrompt] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
@@ -70,11 +75,18 @@ export default function ScenarioPage() {
     async function load() {
       const res = await fetch(`/api/scenarios/${slug}`)
       if (res.ok) {
-        setScenario(await res.json())
+        const item: ScenarioData = await res.json()
+        setScenario(item)
         const draft = loadDraft(slug)
         if (Object.keys(draft).length > 0) {
           setResponses(draft)
           setHasDraft(true)
+          const nextPrompt = item.prompts.findIndex(prompt => (draft[prompt.id]?.trim().length ?? 0) < MIN_RESPONSE_LENGTH)
+          setCurrentPrompt(nextPrompt === -1 ? Math.max(0, item.prompts.length - 1) : nextPrompt)
+          if (new URLSearchParams(window.location.search).has("resume") && item.prompts.length > 0) {
+            setShowWritten(true)
+            setPhase("prompts")
+          }
         }
       }
       setLoading(false)
@@ -93,23 +105,28 @@ export default function ScenarioPage() {
     if (!scenario) return
     setSubmitting(true)
     setSubmitError(null)
-    const res = await fetch(`/api/scenarios/${slug}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ responses: scenario.prompts.map((p) => ({ promptId: p.id, response: responses[p.id] ?? "" })), useAI }),
-    })
-    if (res.ok) {
-      const data = await res.json()
-      setFeedback(data.feedback)
-      setAiGenerated(!!data.aiGenerated)
-      if (data.rubric) setRubric(data.rubric)
-      if (data.leveledUp) setLevelUp({ level: data.newLevel, name: data.levelName })
-      setPhase("feedback")
-      clearDraft(slug)
-    } else {
-      setSubmitError("Submission failed. Please try again.")
+    try {
+      const res = await fetch(`/api/scenarios/${slug}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ responses: scenario.prompts.map((p) => ({ promptId: p.id, response: responses[p.id] ?? "" })), useAI }),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        setFeedback(data.feedback)
+        setAiGenerated(!!data.aiGenerated)
+        if (data.rubric) setRubric(data.rubric)
+        if (data.leveledUp) setLevelUp({ level: data.newLevel, name: data.levelName })
+        setPhase("feedback")
+        clearDraft(slug)
+      } else {
+        setSubmitError("Submission failed. Please try again.")
+      }
+    } catch {
+      setSubmitError("Couldn’t send your response. Your draft is still here. Try again.")
+    } finally {
+      setSubmitting(false)
     }
-    setSubmitting(false)
   }
 
   async function handleSelfAssessment(value: SelfAssessment) {
@@ -125,7 +142,7 @@ export default function ScenarioPage() {
   }
 
   const currentResponse = scenario ? (responses[scenario.prompts[currentPrompt]?.id] ?? "") : ""
-  const canAdvance = currentResponse.trim().length > 50
+  const canAdvance = currentResponse.trim().length >= MIN_RESPONSE_LENGTH
 
   if (loading) return (
     <AppShell>
@@ -137,18 +154,29 @@ export default function ScenarioPage() {
 
   if (!scenario) return (
     <AppShell>
-      <button onClick={() => router.push("/scenarios")} style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: C.sub, background: "none", border: "none", cursor: "pointer", marginBottom: 32 }}>
-        ← Scenarios
+      <button onClick={() => router.push("/practice?type=scenarios")} style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: C.sub, background: "none", border: "none", cursor: "pointer", marginBottom: 32 }}>
+        ← Practice
       </button>
       <p style={{ color: C.sub, fontSize: 14 }}>Scenario not found.</p>
     </AppShell>
   )
 
+  if (scenario.slug === VENDOR_CASE_SLUG && phase === "context" && !showWritten) {
+    return (
+      <AppShell>
+        <VendorCase hasWrittenDraft={hasDraft} onWriteResponse={() => {
+          setShowWritten(true)
+          if (hasDraft && scenario.prompts.length > 0) setPhase("prompts")
+        }} />
+      </AppShell>
+    )
+  }
+
   return (
     <AppShell>
       {/* Back */}
-      <button onClick={() => router.push("/scenarios")} style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: C.sub, background: "none", border: "none", cursor: "pointer", marginBottom: 36 }}>
-        ← Scenarios
+      <button onClick={() => router.push("/practice?type=scenarios")} style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: C.sub, background: "none", border: "none", cursor: "pointer", marginBottom: 36 }}>
+        ← Practice
       </button>
 
       {/* Header */}
@@ -196,6 +224,7 @@ export default function ScenarioPage() {
 
             <button
               onClick={() => setPhase("prompts")}
+              disabled={scenario.prompts.length === 0}
               style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "11px 18px", background: C.ink, color: "#F8F7F5", border: "none", borderRadius: 4, fontSize: 13.5, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}
             >
               {hasDraft ? "Resume scenario →" : "Begin scenario →"}
@@ -206,6 +235,10 @@ export default function ScenarioPage() {
         {/* ── Prompts phase ─────────────────────────────────── */}
         {phase === "prompts" && (
           <div>
+            <details className="exercise-reference">
+              <summary>Review scenario context</summary>
+              <p className="whitespace-pre-line">{scenario.context}</p>
+            </details>
             {/* Progress track */}
             <div style={{ display: "flex", gap: 4, marginBottom: 28 }}>
               {scenario.prompts.map((_, i) => (
@@ -285,7 +318,7 @@ export default function ScenarioPage() {
                     {submitting && <Loader2 style={{ width: 13, height: 13 }} className="animate-spin" />}
                     {submitting ? (useAI ? "Getting AI feedback..." : "Submitting...") : "Submit responses →"}
                   </button>
-                  {submitError && <p style={{ marginTop: 8, fontSize: 13, color: C.warn }}>{submitError}</p>}
+                  {submitError && <p role="alert" style={{ marginTop: 8, fontSize: 13, color: C.warn }}>{submitError}</p>}
                 </div>
               )}
             </div>
@@ -429,10 +462,10 @@ export default function ScenarioPage() {
 
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <button
-                onClick={() => router.push("/scenarios")}
+                onClick={() => router.push("/practice?type=scenarios")}
                 style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "11px 18px", background: C.ink, color: "#F8F7F5", border: "none", borderRadius: 4, fontSize: 13.5, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}
               >
-                Back to scenarios
+                Back to practice
               </button>
               {session && (
                 <button onClick={() => router.push("/dashboard")} style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: C.sub, background: "none", border: "none", cursor: "pointer" }}>

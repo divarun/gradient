@@ -14,7 +14,7 @@ Since Monday (3 days ago), your on-call monitoring shows a spike. User complaint
 - Beginner users are receiving advanced movements
 - Some plans are missing entire days
 
-You check the deployment history: no code changes since the original launch 2 weeks ago. Your prompt is stored in the codebase unchanged. Your model is accessed through the provider's API using a floating alias ("gpt-4-latest" style, not a dated version).
+You check the deployment history: no code changes since the original launch 2 weeks ago. Your prompt is stored in the codebase unchanged. Your model is accessed through the provider's API using a floating provider alias instead of a pinned model version.
 
 Your logs capture the full prompt and response for every request. You pull them.
 

@@ -9,6 +9,8 @@ export const whatAiIsBadAt = {
   order: 4,
   content: `## What AI Is Bad At
 
+**Last reviewed:** December 8, 2026.
+
 Understanding AI limitations is not pessimism — it's how you build products that don't embarrass you. Every failure mode in this module has caused production incidents. Most were predictable.
 
 ### Hallucination: The Confident Wrong Answer
@@ -105,7 +107,7 @@ Lower temperature (closer to 0) produces more consistent outputs. Structured out
 
 Every model has a maximum context window — a hard limit on how much text it can process at once. Within that limit, quality degrades in non-obvious ways.
 
-**Advertised context ≠ effective context:** Flagship models in 2026 advertise context windows between 128,000 and 2 million tokens. But benchmarks consistently show that reliable recall and reasoning often cover only a portion of that range. The "lost in the middle" problem persists: models attend less reliably to information placed in the middle of long contexts than to information at the beginning or end. A fact buried on page 30 of a 60-page document may be missed even if the document fits in context. Don't trust the spec sheet — benchmark your specific use case at your target context length.
+**Advertised context and effective context differ.** A document can fit within a model’s limits while the model still misses important evidence. Research found that the position of a fact affected performance in the models and tasks tested. Try inputs of realistic length and move the key fact near the start, middle, and end of your test cases. [Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/).
 
 **Context contamination:** Early errors in a conversation or reasoning chain propagate forward. A wrong conclusion reached in turn 3 of a conversation becomes part of the context for turns 4, 5, and 6. The model conditions on its own prior outputs — incorrect outputs are harder to correct as context accumulates.
 
@@ -151,11 +153,11 @@ Models produce verbose outputs by default and rate verbose outputs as higher qua
 
 AI looks cheap in prototypes. At scale, hidden costs compound.
 
-**Per-token prices vs. per-task costs:** API token prices have dropped dramatically — GPT-4-level performance costs a fraction of what it did in 2023. But for agentic workflows that make 50–200 LLM calls per task, a cheap per-token rate becomes an expensive per-task cost. Context also grows across a session: by turn 30 of an agentic loop, input tokens per call can be 5–10x what they were at turn 1, because earlier conversation turns accumulate in the context. Model the full per-task cost, not just the per-token cost.
+**Budget per completed task.** In a multi-step workflow, account for calls, growing context, paid tools, retries, and any human review. Compare cost for tasks that meet the success criteria, including money spent on failures.
 
 **Latency in production:** LLM latency has heavy tails. P50 latency might be 1–2 seconds; P99 can be 10–30 seconds for standard models and significantly longer for reasoning models on complex tasks. A feature that feels snappy in testing feels broken in production when users hit the P99 case. Streaming helps perceived performance but doesn't change actual generation time.
 
-**Failure rates and retry costs:** Production telemetry from 2026 deployments shows that roughly 5% of LLM call spans fail outright in live environments. Models time out, return malformed outputs, hit rate limits, and produce outputs that fail validation. Each failure requires retry logic, fallback behavior, and operational monitoring. Teams that don't design for this ship features that silently fail.
+**Measure your failure rate.** Separate timeouts, rate limits, and validation failures in telemetry. Give retries a budget, and plan what users see when the remaining work cannot finish.
 
 **Review overhead:** Any AI feature that requires human review — and many should — creates a new operational function. Who does the review? What's their throughput? What's the SLA? At 10,000 outputs per day with a 5% review rate, that's 500 reviews per day. Budget for this before committing to the architecture.
 

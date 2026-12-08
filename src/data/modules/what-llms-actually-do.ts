@@ -9,6 +9,8 @@ export const whatLlmsActuallyDo = {
   order: 3,
   content: `## What LLMs Actually Do
 
+**Last reviewed:** December 8, 2026.
+
 Large language models generate text by predicting the next token in a sequence. That's the core mechanic. Everything impressive about modern AI — chatbots, coding assistants, summarizers, autonomous agents — emerges from scaling this simple idea with massive datasets and transformer architecture.
 
 Understanding how this actually works changes how you design, build, and debug AI features. The mental models most people bring to LLMs — that they're sophisticated databases, or search engines, or reasoning systems — are wrong in ways that cause real product failures.
@@ -27,7 +29,7 @@ This matters for several practical reasons:
 
 **Whitespace and formatting:** Unusual whitespace, special characters, and some code patterns produce unexpected tokenizations that can affect model behavior.
 
-**The context window is measured in tokens.** Flagship models as of 2026 typically support context windows between 128,000 and 2 million tokens. However, advertised context size and effective context size are not the same thing — more on this below.
+**The context window is measured in tokens.** Check the exact model and interface for supported input and output limits. Evaluate whether it can use relevant evidence throughout the context, even when your input fits. [Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/).
 
 ### The Core Generation Mechanic
 
@@ -109,7 +111,7 @@ At temperature 0, the model always selects the most probable token — outputs a
 
 ### Reasoning Models: A Different Generation Strategy
 
-Since 2024, a class of models — often called reasoning models or large reasoning models (LRMs) — has introduced a meaningfully different generation approach. Rather than producing a final response immediately, these models generate extended internal reasoning chains before arriving at an answer. This uses more compute at inference time (test-time compute scaling) but produces more reliable outputs on complex, multi-step tasks.
+Some models can spend more computation on difficult requests before returning the answer. Compare configurations with your own tasks. More compute can help on some multi-step problems, while also increasing latency or cost.
 
 For product teams, reasoning models change a few things:
 

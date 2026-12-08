@@ -9,7 +9,7 @@ export const measuringAiTeamImpact = {
   order: 26,
   content: `## Measuring AI's Impact on Your Team
 
-**Last reviewed:** December 7, 2026.
+**Last reviewed:** December 8, 2026.
 
 Every quarter, someone in leadership will ask you whether the AI tools your team adopted are actually working. If your answer is "velocity is up," you are measuring the wrong thing — and you may be building a case that falls apart when the bug reports start coming in.
 
@@ -43,7 +43,7 @@ Consider what gets missed in naive velocity measurement:
 
 METR’s early-2025 randomized trial measured AI tool use by experienced open-source developers working in repositories they knew well. Its 2026 follow-up found possible speedups with later tools, but participant selection and timing problems made the size uncertain. Treat the trial below as a lesson in measurement design. [METR’s follow-up and original study](https://metr.org/blog/2026-02-24-uplift-update/).
 
-Developers estimated that the tools made them **20% more productive**. The controlled measurement showed a **19% slowdown**.
+After the study, developers estimated that allowing AI had cut completion time by **20%**. In the experiment, allowing AI increased completion time by **19%** on the tasks studied. [Original METR study](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/).
 
 The gap between perception and reality was nearly 40 percentage points.
 
@@ -90,11 +90,11 @@ This is where many teams' measurement frameworks have a gap — and it's where q
 - **Comments per PR and comment resolution rate**: A reduction in substantive review comments can mean the code is genuinely good, or it can mean reviewers have become less engaged. Know which is happening.
 - **Review-to-merge ratio**: How many reviewers are approving each PR? AI code that gets single-reviewer approval is higher risk than code reviewed by multiple engineers.
 
-### The 20% Measurement Advantage
+### Set a decision rule before the trial
 
 Here is a principle worth internalizing: teams that measure AI impact seriously outperform those that rely on intuition — not because measuring is magic, but because it forces you to define what "working" means, notice problems early, and make decisions based on evidence rather than enthusiasm.
 
-The METR study is also a data point in favor of measurement: if developers with direct experience of the tools estimated their impact at plus-20% when the real number was minus-19%, then intuition is a dangerously unreliable guide. The right response is not to distrust AI tools — it is to measure rather than assume.
+**Worked example:** Compare routine bug fixes of similar size in two periods. Record time from work started to merge, reviewer time, and follow-up fixes within 14 days. If coding gets faster while reviews and corrections take longer, investigate a sample before expanding the rollout. Agree first on the quality signal that would make you pause.
 
 Teams that don't measure tend to make two types of mistakes: over-investing in tools that aren't delivering, and under-addressing quality problems they don't have data to identify. Both are expensive.
 
@@ -108,7 +108,7 @@ One of the harder measurement challenges is isolating AI tool impact from other 
 
 **Randomized team approach** is the gold standard and usually impractical. METR's study was valuable precisely because it was randomized. If you have a large enough team and a specific tool evaluation question, assigning tool access to a subset of the team for a defined period is the cleanest measurement approach.
 
-**Ticket-level tagging** is the practical middle ground. Ask engineers to tag tickets as AI-assisted or not. Track metrics on tagged vs. untagged work. This creates attribution that you can use even without randomization.
+**Ticket-level tagging** is the practical middle ground. Ask engineers to tag work where AI made a material contribution. Compare similar tasks and report how many were tagged. People may choose AI for different kinds of work, so treat the result as observational.
 
 ### Leading vs. Lagging Indicators
 
@@ -156,20 +156,20 @@ You don't need a custom analytics platform to start measuring. Here is what you 
 
 - **GitHub API**: PR volume by author, PR merge time (open to closed), revert frequency (PRs that were reverted or followed by a revert commit), review comment counts per PR, time-to-first-review.
 - **Sprint tool (Jira, Linear, etc.)**: Cycle time from ticket creation to closed, bugs filed against completed tickets by sprint, unplanned work percentage.
-- **Manual tagging**: Add an "AI-assisted" label to PRs in your sprint tool. Ask engineers to self-report. 80% accurate tagging is enough for trend analysis.
+- **Manual tagging**: Add an "AI-assisted" label to PRs in your sprint tool. Ask engineers to self-report. Spot-check a sample for missing or inconsistent tags before interpreting the trend.
 - **Monthly complexity snapshot**: Run a cyclomatic complexity tool (CodeClimate, SonarQube, or a lightweight CLI tool) on your main branch monthly and log the trend.
 
 Instrument these, review them monthly for the first quarter after tool adoption, and you'll have a real picture of impact rather than an estimate.`,
   quiz: [
     {
-      question: "A 2025 METR randomized controlled trial found developers estimated AI tools gave them 20% productivity gains. What did the controlled measurement actually find?",
+      question: "In METR’s early-2025 trial, developers estimated that AI cut their completion time by 20%. What did the experiment find for the tasks studied?",
       options: [
         "A 20% productivity gain, confirming developer self-report",
         "A 5% productivity gain — real but smaller than perceived",
         "A 19% slowdown — developers were measurably less productive with the tools",
       ],
       correct: 2,
-      explanation: "The METR study found a 19% measured slowdown despite developers estimating a 20% gain — a gap of nearly 40 percentage points. This is why self-report and intuition are unreliable for measuring AI tool impact. The tools did well on tasks that felt fast and salient, while creating friction on harder tasks that were diffuse and hard to attribute.",
+      explanation: "Allowing AI increased completion time by 19% in this trial. Participants worked on familiar open-source repositories with early-2025 tools. Use the example to explain why a team should measure actual outcomes alongside perceived time savings.",
     },
     {
       question: "Your team adopted AI coding tools 60 days ago. PR volume is up 35% and cycle time is down. You notice bug rate data won't be meaningful for another 30 days. What is the most important thing to do right now?",

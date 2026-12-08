@@ -1,14 +1,16 @@
 export const evaluatingAiVendorPitches = {
   slug: "evaluating-ai-vendor-pitches",
   title: "Evaluating an AI Vendor Pitch",
-  summary: "Why vendor accuracy claims are almost always misleading, how benchmark manipulation works, and the specific questions that separate credible AI vendors from well-funded demo machines.",
+  summary: "Turn a vendor’s accuracy claim into a pilot with a baseline, a failure threshold, and a decision you can defend.",
   difficulty: "INTERMEDIATE" as const,
   roles: ["PM"] as const,
   tags: ["strategy", "vendors", "evaluation"],
   order: 24,
   content: `## Evaluating an AI Vendor Pitch
 
-Every AI vendor pitch includes a number. "92% accuracy." "3x improvement over baseline." "Industry-leading performance." These numbers are nearly always misleading — not because vendors are lying, but because accuracy claims without methodology are meaningless, and most vendor pitches are structured to obscure the methodology.
+**Last reviewed:** December 8, 2026.
+
+A claim such as "92% accuracy" describes what happened under a particular test setup. Ask which inputs were tested, how an answer was scored, and whether unanswered cases were counted. Then decide whether the evaluation represents the work you need done. [NIST Generative AI Profile](https://doi.org/10.6028/NIST.AI.600-1).
 
 This module explains how to read AI vendor claims critically and structure an evaluation that tells you what you actually need to know before you buy.
 
@@ -102,11 +104,13 @@ These patterns indicate a vendor worth taking seriously:
 
 ### The Pilot Design
 
-If a vendor clears basic scrutiny, the right next step is a structured 60-day pilot with pre-agreed success criteria — not a purchase.
+If the vendor clears basic scrutiny, start with a short evaluation and expand to a live pilot when the remaining risk justifies it. Choose a sample and duration that cover the expected traffic and costly edge cases. Record who can stop the pilot.
 
-The pilot should be structured as follows:
+**Worked example:** A support tool answers 70 of 100 test tickets and gives an acceptable answer on 63. That is 90% accuracy on answered tickets, 70% coverage, and 63% acceptable answers across all tickets. Against an illustrative goal of 75 acceptable answers per 100 tickets, this configuration misses the bar. Inspect the seven wrong answers and route the 30 unanswered tickets to a human during the pilot.
 
-**Pre-agree the success criteria.** Before the pilot starts, document: what metrics will determine success, what thresholds constitute pass/fail, and who will evaluate. This is non-negotiable. If you can't get the vendor to agree to pre-specified success criteria, they are not confident in their product under your conditions.
+Record the following before testing:
+
+**Pre-agree the success criteria.** Before the pilot starts, document: what metrics will determine success, what thresholds constitute pass/fail, and who will evaluate. This is non-negotiable. If the vendor won’t agree to the criteria, ask what they can support and record what you will be unable to verify.
 
 **Use your own data.** The pilot must run on a representative sample of your production inputs — including the messy, edge-case-heavy examples that don't make it into vendor demos. Clean data pilots are nearly useless. You're testing what you'll actually deploy against.
 
@@ -126,7 +130,7 @@ If a vendor resists piloting on your data with pre-agreed success criteria, you 
 2. Negotiate a paid proof-of-concept with contractual success criteria. Make purchase contingent on hitting defined thresholds.
 3. Run a reference customer analysis. Get three to five reference conversations with current customers, ask specifically about failure modes, ask about cases where the product didn't meet expectations.
 
-A vendor's resistance to a structured pilot is itself information. It usually means either the product doesn't hold up on diverse real-world data, or the sales team doesn't trust the technical team's numbers.
+If the vendor limits testing, find out whether data access, cost, or technical constraints explain it. Treat any claim you still cannot verify as unresolved in the purchase decision.
 
 ### The Questions to Ask in the Vendor Meeting
 
@@ -162,7 +166,7 @@ Vendors with good products will answer these questions. Vendors who cannot are t
         "The vendor may not have the technical infrastructure to compute percentile latency, which is a tooling maturity concern but not a product quality signal",
       ],
       correct: 1,
-      explanation: "Average latency is the weakest possible characterization of system performance. A system averaging 180ms can have a P99 of 5-10 seconds if even 1% of requests are slow — and your users will experience those slow requests. Vendors who won't share percentile data are almost always hiding a problematic tail. This is a red flag. A vendor confident in their performance numbers shares them fully.",
+      explanation: "Average latency can hide slow requests. Ask for the 95th and 99th percentiles, sample size, workload, and the rate of failures or timeouts. Then measure response times on representative traffic and check them against the user experience you need.",
     },
   ],
 }

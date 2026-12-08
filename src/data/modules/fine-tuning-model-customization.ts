@@ -9,6 +9,8 @@ export const fineTuningModelCustomization = {
   order: 12,
   content: `## Fine-tuning & Model Customization
 
+**Last reviewed:** December 8, 2026.
+
 Three primary levers exist for making a model behave the way your product needs: better prompting, retrieval-augmented generation, and fine-tuning. Teams often jump to fine-tuning before exhausting the first two. This is almost always a mistake — fine-tuning is expensive, slow to iterate, and introduces failure modes that don't exist in prompting-based approaches.
 
 ### The Customization Spectrum
@@ -144,24 +146,12 @@ Training a fine-tuned model without a rigorous evaluation plan is building blind
 
 ### Infrastructure and Cost
 
-**Managed fine-tuning APIs:**
-OpenAI, Google (Vertex AI), and Anthropic offer fine-tuning APIs for their models. You provide the data; they run the training. Advantages: no GPU management, simple integration, models served on their infrastructure. Disadvantages: limited control over training process, fine-tunes are tied to that provider's base model, costs can be significant at scale.
-
-Current provider fine-tuning support (verify current state — this changes):
-- **OpenAI:** GPT-4o mini and GPT-3.5-Turbo fine-tuning available. Per-token training cost + higher inference cost for fine-tuned models.
-- **Google Vertex AI:** Gemini fine-tuning available. Regional deployment options.
-- **Anthropic:** Claude 3 Haiku fine-tuning is generally available through Amazon Bedrock (US West region). Fine-tuning is not available through Anthropic's direct API; it requires using the Amazon Bedrock platform.
+**Managed fine-tuning:** Eligible models, regions, export options, and serving terms vary. Compare the training charge, inference cost, data policy, and what happens when the base model is retired. OpenAI’s self-serve platform is closed to new customers and is being wound down for existing users. Check the official schedule if you have a fine-tuned model in production. [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations).
 
 **Self-managed fine-tuning:**
 Use open-weight models (Llama, Mistral, Qwen) with tools like Hugging Face TRL, Axolotl, or LLaMA-Factory. Full control over training process, data, and deployment. Requires GPU access and ML infrastructure expertise.
 
-**Compute requirements (approximate):**
-- **7B model, QLoRA, single GPU:** A100 40GB or similar; 4–12 hours for 1,000–5,000 examples
-- **13B model, QLoRA:** 2× A100s or single A100 80GB; 8–24 hours
-- **70B model, QLoRA:** 4–8× A100s; 24–72 hours
-- **Full fine-tuning (any size):** 2–4× compute of equivalent QLoRA; rarely justified
-
-Cloud GPU costs: A100 40GB ~$2–3/hour on spot instances. Run the numbers before committing: training cost + evaluation time + iteration cycles.
+**Estimate compute with a small run:** Fix the model, sequence length, batch size, and number of training passes. Measure memory and training time on a representative subset before extrapolating. Include the time needed to evaluate the result, repeat failed runs, and migrate when the base model changes.
 
 **The iteration tax:** Fine-tuning is slow to iterate. A typical improvement cycle — collect data, train, evaluate, identify gaps, collect more data, retrain — takes days to weeks. Budget for multiple cycles before you have a production-ready model. Teams that plan for one training run are consistently surprised.
 

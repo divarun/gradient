@@ -11,7 +11,6 @@ import { sampleModules } from "@/data/modules"
 import { sampleScenarios } from "@/data/scenarios"
 import { sampleMissions } from "@/data/missions"
 
-const DIFF_LABEL: Record<string, string> = { BEGINNER: "Beginner", INTERMEDIATE: "Intermediate", ADVANCED: "Advanced" }
 
 const CHALLENGE_SCENARIO_SLUGS: Record<string, string[]> = {
   "evaluating-tools":        ["ai-vendor-evaluation", "build-vs-buy-decision"],
@@ -120,8 +119,7 @@ export default async function DashboardPage() {
   const session = await getServerSession(authOptions)
   if (!session?.user?.id) redirect("/learn")
 
-  const [user, profile, progress, recentScenarios, recentMissions, dbModules, dbScenarios, dbMissions] = await Promise.all([
-    db.user.findUnique({ where: { id: session.user.id } }),
+  const [profile, progress, recentScenarios, recentMissions, dbModules, dbScenarios, dbMissions] = await Promise.all([
     db.profile.findUnique({ where: { userId: session.user.id } }),
     db.progress.findUnique({ where: { userId: session.user.id } }),
     db.scenarioAttempt.findMany({
@@ -139,7 +137,7 @@ export default async function DashboardPage() {
     db.module.findMany({ where: { published: true, enabled: true }, orderBy: { order: "asc" } }),
     db.scenario.findMany({
       where: { published: true, enabled: true },
-      select: { id: true, slug: true, title: true, summary: true, roles: true, difficulty: true, prompts: true },
+      select: { id: true, slug: true, title: true, summary: true, roles: true, difficulty: true },
       orderBy: { createdAt: "asc" },
     }),
     db.mission.findMany({
@@ -193,15 +191,6 @@ export default async function DashboardPage() {
   )[0] ?? null
 
   // Prompts for the hero scenario — check static data first, fall back to DB record
-  type HeroPrompt = { id: string; question: string }
-  const nextScenarioPrompts: HeroPrompt[] = (() => {
-    if (!nextScenario) return []
-    const staticMatch = sampleScenarios.find(s => s.slug === nextScenario.slug)
-    if (staticMatch) return staticMatch.prompts
-    const dbMatch = dbScenarios.find(s => s.slug === nextScenario.slug)
-    return Array.isArray(dbMatch?.prompts) ? (dbMatch.prompts as HeroPrompt[]) : []
-  })()
-
   type ActivityItem = { id: string; type: "scenario" | "mission"; title: string; slug: string; score: number | null; completed: boolean; date: Date; selfAssessment: string | null }
   const activity: ActivityItem[] = [
     ...recentScenarios.map(a => ({ id: a.id, type: "scenario" as const, title: a.scenario.title, slug: a.scenario.slug, score: getEvaluationScore(a), completed: a.completedAt !== null, date: a.createdAt, selfAssessment: a.selfAssessment })),
@@ -246,120 +235,48 @@ export default async function DashboardPage() {
       .map(s => s.slug)
   )
   const doneMissionSlugs = new Set(missionList.filter(m => m.done).map(m => m.slug))
+  const availableSlugs = new Set([...scenarioList, ...missionList].map(item => item.slug))
   const areaCompletions = Object.fromEntries(
-    Object.entries(AREA_SLUGS).map(([area, slugs]) => [
-      area,
-      { done: slugs.filter(s => doneScenarioSlugs.has(s) || doneMissionSlugs.has(s)).length, total: slugs.length },
-    ])
+    Object.entries(AREA_SLUGS).map(([area, slugs]) => {
+      const available = slugs.filter(slug => availableSlugs.has(slug))
+      return [area, {
+        done: available.filter(slug => doneScenarioSlugs.has(slug) || doneMissionSlugs.has(slug)).length,
+        total: available.length,
+      }]
+    })
   )
 
   const SELF_LABELS: Record<string, string> = { missed: "Missed", partial: "Partial", covered: "Covered" }
 
-  const userName = user?.name?.split(" ")[0] ?? "there"
-
-  // Ridge bar visual for compact strip (proportional fill)
-  const ridgeHeights = [4, 6, 8, 10, 12, 14, 16, 18, 14, 10, 6, 10, 14, 18, 16, 12]
-  const fillBars = nextLevelPts !== undefined
-    ? Math.round((currentPoints / nextLevelPts) * ridgeHeights.length)
-    : ridgeHeights.length
-
   return (
     <AppShell>
-      {/* Page header */}
-      <div style={{ borderBottom: "1px solid #DDDCD9", paddingBottom: 24, marginBottom: 24 }}>
-        <Kicker>Dashboard · {userRole}</Kicker>
-        <h1 className="m-0 font-normal" style={{ fontFamily: '"Instrument Serif", serif', fontSize: 44, lineHeight: 1.08, letterSpacing: "-0.02em", color: "#1A1814", marginTop: 18 }}>
-          A decision is waiting.
-        </h1>
-        <p style={{ marginTop: 14, marginBottom: 0, fontSize: 16, lineHeight: 1.6, color: "#65605A" }}>
-          {ptsToNext !== null
-            ? `Pick one up. You're ${ptsToNext} point${ptsToNext === 1 ? "" : "s"} from ${getLevelLabel(level + 1)} — but that's not the point. The reps are.`
-            : `You've reached Leader. Keep going — new content is added regularly.`}
-        </p>
-      </div>
+      <section className="ascent-section-head">
+        <p className="ascent-eyebrow"><span /> Progress</p>
+        <h1>Keep practicing.</h1>
+        <p>Pick up your next exercise and see what you’ve completed.</p>
+      </section>
 
-      {/* Compact status strip */}
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "14px 20px",
-        border: "1px solid #DDDCD9",
-        background: "#F8F7F5",
-        marginBottom: 24,
-        fontFamily: '"JetBrains Mono", monospace',
-        fontSize: 11,
-        letterSpacing: "0.12em",
-        color: "#65605A",
-        textTransform: "uppercase",
-        gap: 16,
-        flexWrap: "wrap" as const,
-      }}>
-        <span><strong style={{ color: "#1A1814" }}>L0{level}</strong> · {levelName}</span>
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 18 }} aria-hidden>
-          {ridgeHeights.map((h, i) => (
-            <span key={i} style={{
-              display: "block",
-              width: 4,
-              height: h,
-              background: i < fillBars ? "#1A1814" : "#DDDCD9",
-              borderRadius: 1,
-            }} />
-          ))}
-        </div>
-        <span>
-          {currentPoints}{" "}
-          <strong style={{ color: "#1A1814" }}>{nextLevelPts !== undefined ? `/ ${nextLevelPts} PTS` : "PTS"}</strong>
-          {ptsToNext !== null && ` · ${ptsToNext} to ${getLevelLabel(level + 1)} →`}
-        </span>
-        <span style={{ marginLeft: "auto", display: "flex", gap: 14, flexWrap: "wrap" as const }}>
-          <span>{userRole} · <strong style={{ color: "#1A1814" }}>{roleModulesDone}/{roleModulesTotal}</strong> modules</span>
-          <span><strong style={{ color: "#1A1814" }}>{roleScenariosDone}/{roleScenarioItems.length}</strong> scenarios</span>
-          <span><strong style={{ color: "#1A1814" }}>{roleMissionsDone}/{roleMissionsTotal}</strong> missions</span>
-        </span>
-      </div>
-
-      {/* Decision-forward hero scenario */}
       {nextScenario && (
-        <div style={{
-          border: "1px solid #1A1814",
-          background: "#F8F7F5",
-          padding: "40px 44px 36px",
-          position: "relative",
-          marginBottom: 28,
-        }}>
-          <div style={{ position: "absolute", left: -1, top: -1, bottom: -1, width: 3, background: "#1A1814" }} />
-          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 18, fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.14em", color: "#65605A", textTransform: "uppercase" }}>
-            <span>— Recommended · {recommendReason ? `matched to ${recommendReason}` : "for your role"}</span>
-            <span>{nextScenario.roles.join("/")} · {DIFF_LABEL[nextScenario.difficulty] ?? nextScenario.difficulty}</span>
-          </div>
-          <h2 style={{ margin: 0, fontFamily: '"Instrument Serif", serif', fontWeight: 400, fontSize: 44, lineHeight: 1.04, letterSpacing: "-0.02em", color: "#1A1814" }}>
-            {nextScenario.title}
-          </h2>
-          <div style={{ marginTop: 18, padding: "16px 20px", background: "#F0EFEB", borderLeft: "2px solid #1A1814", fontSize: 14.5, lineHeight: 1.6, color: "#1A1814", maxWidth: 680 }}>
-            <em style={{ fontStyle: "italic", color: "#65605A" }}>The situation — </em>
-            {nextScenario.summary}
-          </div>
-          {nextScenarioPrompts.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-3" style={{ marginTop: 24, gap: 18, borderTop: "1px dashed #DDDCD9", paddingTop: 20 }}>
-              {nextScenarioPrompts.slice(0, 3).map((p, i) => (
-                <div key={p.id} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.14em", color: "#65605A", textTransform: "uppercase" }}>Prompt 0{i + 1}</span>
-                  <span style={{ fontSize: 13.5, lineHeight: 1.45, color: "#1A1814" }}>{p.question}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          <div style={{ marginTop: 26, display: "flex", alignItems: "center", gap: 14 }}>
-            <Link href={`/scenarios/${nextScenario.slug}`} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "13px 22px", background: "#1A1814", color: "#F8F7F5", borderRadius: 4, fontSize: 13.5, fontWeight: 500, textDecoration: "none" }}>
-              Open scenario →
-            </Link>
-            <span style={{ fontSize: 12.5, color: "#65605A", maxWidth: 380, lineHeight: 1.5 }}>
-              Picked for your role as {userRole}.
-            </span>
-          </div>
-        </div>
+        <section className="progress-next" aria-labelledby="progress-next-title">
+          <p className="ascent-eyebrow"><span /> {recommendReason ? `Matched to ${recommendReason}` : "Recommended for your role"}</p>
+          <h2 id="progress-next-title">{nextScenario.title}</h2>
+          <p>{nextScenario.summary}</p>
+          <Link href={`/scenarios/${nextScenario.slug}`} className="ascent-button">Start scenario →</Link>
+        </section>
       )}
+
+      <section className="progress-status" aria-label="Your progress">
+        <div>
+          <strong>{levelName}</strong>
+          <p>{currentPoints} points{ptsToNext !== null && ` · ${ptsToNext} to ${getLevelLabel(level + 1)}`}</p>
+          {nextLevelPts !== undefined && <progress className="mt-2 w-full" aria-label="Progress to the next level" value={currentPoints} max={nextLevelPts} />}
+        </div>
+        <ul>
+          <li><strong>{roleModulesDone}/{roleModulesTotal}</strong> lessons</li>
+          <li><strong>{roleScenariosDone}/{roleScenarioItems.length}</strong> scenarios</li>
+          <li><strong>{roleMissionsDone}/{roleMissionsTotal}</strong> missions</li>
+        </ul>
+      </section>
 
       {/* 3-column queue */}
       {(nextModule || nextMission) && (
@@ -386,7 +303,7 @@ export default async function DashboardPage() {
               <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: "#1A1814", textTransform: "uppercase" }}>+{getPoints("mission", nextMission.difficulty)} pts · open →</span>
             </Link>
           ) : (
-            <Link href="/missions" className="border-b md:border-b-0 md:border-r border-border" style={{ padding: "22px 22px", textDecoration: "none", display: "block" }}>
+            <Link href="/practice?type=missions" className="border-b md:border-b-0 md:border-r border-border" style={{ padding: "22px 22px", textDecoration: "none", display: "block" }}>
               <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.14em", textTransform: "uppercase", color: "#65605A", marginBottom: 10 }}>— Missions</div>
               <div style={{ fontFamily: '"Instrument Serif", serif', fontSize: 20, lineHeight: 1.1, letterSpacing: "-0.01em", color: "#1A1814", marginBottom: 8 }}>All {userRole} missions complete.</div>
               <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: "#65605A", textTransform: "uppercase" }}>Browse all →</span>
@@ -397,9 +314,8 @@ export default async function DashboardPage() {
             <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10.5, letterSpacing: "0.14em", textTransform: "uppercase", color: "#65605A", marginBottom: 10 }}>— Browse all</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {[
-                { label: "Foundation", href: "/learn" },
-                { label: "Scenarios", href: "/scenarios" },
-                { label: "Missions", href: "/missions" },
+                { label: "Library", href: "/learn" },
+                { label: "Practice", href: "/practice" },
               ].map(({ label, href }) => (
                 <Link key={label} href={href} style={{ fontFamily: '"Instrument Serif", serif', fontSize: 18, lineHeight: 1.1, letterSpacing: "-0.01em", color: "#1A1814", textDecoration: "none" }}>
                   {label} →

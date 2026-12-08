@@ -2,14 +2,16 @@ export const governingAiGeneratedCode = {
   slug: "governing-ai-generated-code",
   title: "Governing AI-Generated Code",
   summary:
-    "When 40-55% of PRs are substantially AI-generated, standard code review doesn't scale — here's how to build tiered governance that maintains quality and security without creating a culture of suspicion or killing velocity.",
+    "Review AI-assisted code by tracing behavior, testing a failure case, and deciding what needs a second reviewer.",
   difficulty: "INTERMEDIATE" as const,
   roles: ["EM"] as const,
   tags: ["engineering", "policy", "code-review", "security"],
   order: 29,
   content: `## Governing AI-Generated Code
 
-Across software teams that have adopted AI coding tools, estimates suggest that 40–55% of PRs now contain substantial AI-generated content. Some teams are higher. The number is still growing.
+**Last reviewed:** December 8, 2026.
+
+A passing test suite is evidence about the cases that suite covers. In a 2026 METR study of selected SWE-bench Verified repositories, maintainers declined to merge many patches that passed the benchmark tests. The result applies to the repositories and tool runs studied. Use it to decide what additional evidence your own review needs. [METR maintainer review study](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/).
 
 The problem is that code review processes were designed for a different world — one where code had an author whose reasoning you could interrogate, whose style you recognized, and whose judgment you had calibrated over months of working together. AI-generated code breaks almost all of those assumptions. Managing the transition requires new governance, not just more careful application of existing review processes.
 
@@ -17,7 +19,7 @@ This module is about building that governance in a way that's practical, proport
 
 ### Why AI-Generated Code Needs Different Governance
 
-The case for different governance is not that AI-generated code is necessarily lower quality than human code. It's that it fails in systematically different ways — and the failure modes that matter most are invisible under standard review.
+Apply the same requirements to every change and scale review effort with the consequences of failure. Ask the person submitting an AI-assisted change to explain the assumptions and show which tests exercise them.
 
 **AI code is confident-looking even when wrong.**
 
@@ -45,6 +47,8 @@ This is a subtle but critical failure mode. A test suite that was written to ver
 
 ### PR Review Standards for AI-Assisted Code
 
+**Try this on your next PR:** Pick one behavior that could hurt a user if it failed. Write the expected outcome in one sentence. Trace the relevant code, then check whether a test would fail if that protection were removed. For a retried billing request, a useful assertion is that two deliveries of the same event produce one charge. Record the evidence and any remaining gap in the review.
+
 The baseline change required for AI code review is a shift from "does this look right?" to "can I verify that this is right?"
 
 **The "can you explain this?" standard.**
@@ -65,7 +69,7 @@ The practical implementation: identify your security-critical paths and apply a 
 
 Standard test review checks that tests pass. For AI-generated code, add a verification step for critical tests: does this test fail if the code has a bug? You can do this by introducing a deliberate failure in the implementation and confirming the test catches it, or by reviewing the test assertions carefully enough to reason about what would cause them to fail.
 
-A test that calls a function and checks it doesn't throw is not a meaningful test. It has 100% coverage and zero information content about correctness. Code reviewers should specifically identify whether AI-generated tests would catch a plausible failure — not just whether they pass.
+A test that checks only that a function does not throw provides evidence about that specific behavior. Add assertions for the result, state changes, or side effects the requirement calls for. Coverage tells you which code ran. Review the assertions to find out what was checked.
 
 **Dependency audit.**
 

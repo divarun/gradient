@@ -77,7 +77,7 @@ The four board members: Yemi (tech-savvy, former CTO of a public company), Kavit
     improvements: [
       "Open with a single framing sentence that sets different expectations for each initiative: 'We have one initiative shipping in Q3 with real user data, one operational investment with anecdotal but not yet measured impact, and one early-stage exploration that's pre-engineering.' This inoculates against the board mixing them up.",
       "For Kavita's ROI question, come prepared with a measurement plan: 'We will have Q3 revenue impact data by the October board meeting, specifically net expansion revenue in accounts that adopted the feature vs. those that didn't.' Giving her a date to expect the data is more useful than a projection.",
-      "For initiative 2 (Copilot), do not defend it with 'engineers say they're faster.' Either measure it before the board meeting — a simple before/after on PR cycle time for a sample of engineers takes one afternoon to run — or acknowledge it's an investment you're currently tracking anecdotally and commit to a measurement approach",
+      "For initiative 2 (Copilot), do not defend it with 'engineers say they're faster.' Either measure it before the board meeting — show a clearly labeled before-and-after comparison that accounts for changes in task mix and review load — or acknowledge it's an investment you're currently tracking anecdotally and commit to a measurement approach",
     ],
     followUpQuestion:
       "At the next board meeting, initiative 1 has been live for 6 weeks. Activation rate is up, but net expansion revenue hasn't moved yet. Kavita asks: 'You said Q3 would show revenue impact. It hasn't. Why not?' How do you answer?",

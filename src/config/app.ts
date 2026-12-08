@@ -1,5 +1,5 @@
 export const appConfig = {
-  // Set NEXT_PUBLIC_BETA=false in .env to hide the beta banner once the app is stable.
+  // Set NEXT_PUBLIC_BETA=false to remove the beta label from the footer.
   beta: process.env.NEXT_PUBLIC_BETA !== "false",
 
   name: "Ascent",

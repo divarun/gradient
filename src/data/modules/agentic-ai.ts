@@ -9,6 +9,8 @@ export const agenticAi = {
   order: 11,
   content: `## Agentic AI
 
+**Last reviewed:** December 8, 2026.
+
 A single LLM call takes an input and produces an output. An AI agent takes a goal and figures out the steps to get there — calling tools, evaluating results, and deciding what to do next. The difference sounds small. The engineering implications are not.
 
 ### What Makes Something an Agent
@@ -102,7 +104,7 @@ Before adding agency, four questions are worth answering explicitly:
 
 **Are errors recoverable?** Single-call errors are local — retry or surface to the user. Agent errors propagate: a mistake at step 3 corrupts steps 4 through 10. High-stakes, irreversible actions in the middle of an agent loop require human checkpoints that add exactly the latency and complexity agents are supposed to eliminate.
 
-**Do you have the observability to debug this?** An agent that produces a wrong answer and leaves no trace of its reasoning chain is not a production system — it's a black box with a bad track record. Structured logging of every tool call, input, output, and reasoning step is not optional for agentic systems.
+**Do you have the observability to debug this?** Record observable events: which tool ran, whether an approval was granted, which version ran, how long the action took, and the outcome. Debug from these events while minimizing sensitive payloads.
 
 If a simpler design can solve the problem, it's the right design. Agents are not inherently more sophisticated than single calls — they're more expensive to build, more expensive to operate, and harder to debug. Use them when you need them, not because the task sounds complex enough to deserve them.
 
@@ -155,7 +157,7 @@ Agents require more defensive design than single calls.
 
 **Validate tool inputs and outputs.** Don't pass a tool result directly into the next prompt. Parse it. Validate its shape. Check for error indicators. Handle failures explicitly: retry, skip, or surface an error. A tool that returns HTTP 500 should not be treated as a valid response.
 
-**Log every step.** The full chain of reasoning, tool calls, inputs, and results. When an agent produces a wrong answer, you need to trace exactly where it went wrong. Structured logs (JSON, not free text) make this tractable. Include timestamps — latency spikes point to tool problems.
+**Trace observable steps.** Log structured tool events, authorization outcomes, error categories, duration, and correlation IDs. Keep secrets and customer payloads out of routine logs. Use approved, redacted samples for debugging when more detail is necessary.
 
 **Design for partial failure.** If step 4 of 7 fails, what happens? Does the user see a partial result? An error message? Can the agent retry from step 4 without restarting from step 1? Think through this before you ship.
 
@@ -163,7 +165,7 @@ Agents require more defensive design than single calls.
 
 **Test with adversarial inputs.** What happens if a tool returns empty results? What if the user's goal is ambiguous? What if a tool times out on step 3 of 6? Agents that only work on the happy path are not production-ready.
 
-### The Current State of Agents
+### Decide which actions the system can safely take
 
 Agents work well for:
 - Well-defined tasks with clear success criteria and bounded scope

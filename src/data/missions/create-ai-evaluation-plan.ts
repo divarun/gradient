@@ -10,7 +10,9 @@ export const createAiEvaluationPlan = {
 
 Most AI features ship without a real evaluation framework. Teams measure what's easy — latency, error rate, uptime — and discover quality problems through user complaints. This mission fixes that.
 
-Pick an AI feature you work on or know well (or describe a realistic one in enough detail that a stranger could understand it). Build a complete evaluation plan for it.
+Pick an AI feature you work on or know well (or describe a realistic one in enough detail that a stranger could understand it). Build a one-page evaluation plan. Use fictional inputs or approved, de-identified examples when working with internal data.
+
+**Example:** For a support answer generator, a reviewer checks whether every policy claim appears in the cited source and whether uncertain cases are sent to a person. Write down the release threshold, who scores the sample, and what triggers a pause after launch.
 
 ### Your plan must cover:
 
@@ -18,7 +20,7 @@ Pick an AI feature you work on or know well (or describe a realistic one in enou
 What does the feature do? What's the intended user outcome? One paragraph — enough for someone unfamiliar to understand what success looks like.
 
 **2. Success criteria**
-Define what "working well" means in measurable terms. Not "the AI is helpful" — something specific: "90% of generated summaries pass a 4-criterion rubric," "P95 hallucination rate below 3% on our golden dataset," "user correction rate below 15%."
+Define what "working well" means in measurable terms. Not "the AI is helpful" — something specific: "90% of generated summaries pass a 4-criterion rubric," "Fewer than 3 of 100 sampled outputs contain any unsupported factual claim," "user correction rate below 15%."
 
 **3. Golden dataset**
 How would you build your ground truth test set?

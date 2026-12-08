@@ -52,7 +52,7 @@ export default async function AdminFeedbackPage() {
             </div>
 
             {f.pains.length > 0 && (
-              <Field label="Pain points">
+              <Field label="Topics">
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" as const }}>
                   {(f.pains as string[]).map((p) => (
                     <span key={p} style={{ padding: "2px 8px", border: "1px solid #2A2A28", borderRadius: 3, fontSize: 12, color: "#A09A94" }}>{p}</span>
@@ -60,7 +60,7 @@ export default async function AdminFeedbackPage() {
                 </div>
               </Field>
             )}
-            {f.stuck && <Field label="Stuck">{f.stuck}</Field>}
+            {f.stuck && <Field label="Feedback">{f.stuck}</Field>}
             {f.missing && <Field label="Missing">{f.missing}</Field>}
 
             <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #1E1E1C", display: "flex", gap: 24, fontSize: 12, color: "#65605A" }}>

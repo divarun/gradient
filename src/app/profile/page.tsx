@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useSession } from "next-auth/react"
+import { signOut, useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { AppShell } from "@/components/layout/AppShell"
 import { Loader2, Check } from "lucide-react"
@@ -267,6 +267,7 @@ export default function ProfilePage() {
           </div>
           <h1 style={{ margin: 0, fontSize: 26, fontWeight: 500, color: C.ink }}>{userName || "Your profile"}</h1>
           <p style={{ margin: "4px 0 0", fontSize: 14, color: C.sub }}>{userEmail}</p>
+          <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className="mt-3 text-sm underline">Sign out</button>
         </div>
 
         {/* Readiness scores */}

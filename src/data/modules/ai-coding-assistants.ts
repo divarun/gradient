@@ -9,7 +9,7 @@ export const aiCodingAssistants = {
   order: 8,
   content: `## AI Coding Assistants: What You Need to Know
 
-**Last reviewed:** December 7, 2026.
+**Last reviewed:** December 8, 2026.
 
 AI coding assistants are the most widely adopted AI tool in software development. They're also widely misunderstood — both by the managers deploying them and the engineers using them every day.
 
@@ -285,7 +285,7 @@ AI-first editors can consume significant API tokens per developer per day on lar
 
 Understand the cost model before committing: per-seat flat fee vs. consumption-based vs. hybrid. Flat-fee tools are more predictable. Consumption-based tools need usage monitoring.
 
-**Note on GitHub Copilot billing:** As of mid-2026, Copilot transitioned from flat monthly fees to usage-based billing (token consumption). This changes the cost calculus — light users may pay less, but heavy users could see significant increases. Verify current pricing before budgeting.`,
+**GitHub Copilot billing:** Paid plans and usage allowances vary by subscription. Check which use consumes AI credits and what happens when the allowance runs out. Estimate from representative team usage before rolling it out. [GitHub Copilot plans](https://docs.github.com/en/copilot/get-started/plans).`,
   quiz: [
     {
       question: "An AI coding assistant generates a function that calls a method that doesn't exist in the current library version. The code compiles but fails at runtime. Why does this happen?",

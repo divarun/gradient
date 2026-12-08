@@ -9,6 +9,8 @@ export const aiSecurityPromptInjection = {
   order: 15,
   content: `## AI Security & Prompt Injection
 
+**Last reviewed:** December 8, 2026.
+
 When you build a product on an LLM, you inherit a new attack surface. Traditional web security (SQL injection, XSS, CSRF) still applies — but LLM-based features add novel vulnerabilities that most security teams haven't encountered before. The threat model is different: the attack vector is natural language, the behavior is probabilistic, and the defenses that work in traditional systems often don't translate.
 
 ### Threat Modeling Your AI Feature
@@ -87,7 +89,7 @@ A category often overlooked by teams focused on runtime attacks:
 
 **Prompt template libraries:** Copy-pasted prompt templates from community sources may contain subtle instructions that benefit the original author. Review external prompts before production use.
 
-**Case study — Amazon Q (2025):** Amazon's enterprise AI assistant Q Business was found to be surfacing information from documents that users didn't have access to. The retrieval and context injection layer didn't properly enforce document-level access controls, so the AI leaked confidential internal information across organizational permission boundaries. No attacker was required — the vulnerability was architectural: the system treated document content as trusted input without verifying the requesting user's access rights. This is a canonical example of data leakage through model outputs that isn't classified as an "attack" in the traditional sense but has the same consequences. The lesson: when your AI system retrieves and injects documents into prompts, document-level access controls must be enforced before retrieval, not after — the model itself cannot be trusted to redact content it wasn't supposed to see.
+**Worked example — document access:** A company assistant retrieves a confidential document for a user who cannot open it in the source system. Restrict retrieval to documents that the requester is entitled to read, and check authorization again when opening a cited source. Test with two accounts that have different permissions and confirm the restricted document never reaches the assistant for the lower-privilege account. [OWASP GenAI Security Project](https://genai.owasp.org/llm2026/llm012026-prompt-injection/).
 
 ### Multimodal Injection
 

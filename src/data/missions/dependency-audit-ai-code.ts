@@ -2,14 +2,16 @@ export const dependencyAuditAiCode = {
   slug: "dependency-audit-ai-code",
   title: "Dependency Audit on AI-Generated Code",
   isUnlocked: false,
-  description: "Read a real AI-generated PR as the on-call engineer at 2am and document every hidden assumption, failure mode, and coverage gap.",
+  description: "Find fragile assumptions in one AI-assisted change and write a short review with a test and a clear decision.",
   roles: ["IC"] as const,
   difficulty: "INTERMEDIATE" as const,
   instructions: `## Mission: Dependency Audit on AI-Generated Code
 
 AI-generated code encodes assumptions that the author didn't notice and therefore didn't document. Your task is to find them.
 
-Pick a PR in your codebase that was substantially AI-generated — either one you submitted or one you reviewed. Read it as if you're the on-call engineer at 2am when it breaks in production.
+Pick one AI-assisted change. Use a public or fictional example if you cannot share the original. Describe behavior and evidence in your own words. Leave out proprietary code, credentials, and customer data.
+
+**Sample review note:** "This handler assumes each event is delivered once. Duplicate delivery could repeat the side effect. Add a test that sends the same event twice and checks that the side effect happens once. I would hold the merge until that test passes." Start with the highest-impact assumption in your own example.
 
 ### What to document:
 

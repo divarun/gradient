@@ -9,6 +9,8 @@ export const aiEvaluationReliability = {
   order: 16,
   content: `## AI Evaluation & Reliability
 
+**Last reviewed:** December 8, 2026.
+
 You can't improve what you can't measure. Most AI features ship without meaningful evaluation infrastructure, which means teams discover problems from user complaints rather than monitoring. This is fixable — but it requires treating evaluation as a first-class engineering concern, not an afterthought.
 
 ### What Evals Are
@@ -37,7 +39,7 @@ A golden dataset is your ground truth — a set of inputs with known-correct or 
 
 **Dataset contamination:** If you used production outputs to prompt-engineer your system, those examples are contaminated — they'll show inflated eval scores because the system was tuned on them. Keep a held-out test set that never influences development decisions.
 
-**Maintain it actively:** Add any production failure to the dataset before fixing the underlying issue. A golden dataset that's never updated stops catching new failure modes within months. Treat it like code: version it, review changes, track coverage.
+**Maintain it actively.** Create a regression case from a meaningful failure using an approved, de-identified example or a synthetic reproduction. Keep development examples separate from your held-out evaluation set. Version both and review which failure modes each covers.
 
 ### Types of Evals
 
@@ -55,7 +57,7 @@ A golden dataset is your ground truth — a set of inputs with known-correct or 
 
 LLM-as-judge is now the standard for scalable automated evaluation. It's useful and unreliable in specific, documented ways. Know the failure modes before trusting it.
 
-**Positional bias:** LLMs rating two responses (A vs. B) systematically favor the one presented first. When comparing outputs, always evaluate both orderings and average the scores — or use single-output rubric scoring to avoid pairwise comparison entirely.
+**Positional bias:** Some model judges change their preference when you swap the order of two answers. Compare both orders on a sample of cases, measure disagreements, and send consequential or unstable judgments to human reviewers.
 
 **Verbosity bias:** LLMs tend to rate longer, more detailed responses as higher quality, even when conciseness is preferred or the extra detail is wrong. If your use case values brevity, explicitly penalize unnecessary length in your rubric.
 

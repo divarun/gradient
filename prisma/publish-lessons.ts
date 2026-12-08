@@ -1,35 +1,39 @@
 import { PrismaClient } from "@prisma/client"
 import { sampleModules } from "../src/data/modules"
+import { sampleScenarios } from "../src/data/scenarios"
+import { sampleMissions } from "../src/data/missions"
 
 const db = new PrismaClient()
 
+function updateEntry(ref: string) {
+  if (ref.startsWith("scenario:")) {
+    const slug = ref.slice("scenario:".length)
+    const scenario = sampleScenarios.find(item => item.slug === slug)
+    if (!scenario) throw new Error(`Unknown scenario: ${slug}`)
+    const { summary, context, prompts, rubric, staticFeedback } = scenario
+    return db.scenario.update({ where: { slug }, data: { summary, context, prompts, rubric, staticFeedback } })
+  }
+
+  if (ref.startsWith("mission:")) {
+    const slug = ref.slice("mission:".length)
+    const mission = sampleMissions.find(item => item.slug === slug)
+    if (!mission) throw new Error(`Unknown mission: ${slug}`)
+    const { description, instructions, staticGuidance, checklist, staticFeedback } = mission
+    return db.mission.update({ where: { slug }, data: { description, instructions, staticGuidance, checklist: [...checklist], staticFeedback } })
+  }
+
+  const lesson = sampleModules.find(item => item.slug === ref)
+  if (!lesson) throw new Error(`Unknown module: ${ref}`)
+  return db.module.update({ where: { slug: ref }, data: { content: lesson.content, summary: lesson.summary, quiz: lesson.quiz ?? [] } })
+}
+
 async function main() {
-  const slugs = [...new Set(process.argv.slice(2))]
-  if (slugs.length === 0) throw new Error("Usage: npm run db:publish-lessons -- <module-slug> [<module-slug> ...]")
+  const refs = [...new Set(process.argv.slice(2))]
+  if (!refs.length) throw new Error("Usage: npm run db:publish-content -- <module-slug | scenario:slug | mission:slug> ...")
 
-  const lessons = slugs.map(slug => {
-    const lesson = sampleModules.find(module => module.slug === slug)
-    if (!lesson) throw new Error(`Unknown module: ${slug}`)
-    return lesson
-  })
-
-  await db.$transaction(async tx => {
-    const existing = new Set((await tx.module.findMany({
-      where: { slug: { in: slugs } },
-      select: { slug: true },
-    })).map(lesson => lesson.slug))
-    const missing = slugs.filter(slug => !existing.has(slug))
-    if (missing.length) throw new Error(`Modules missing from target database: ${missing.join(", ")}`)
-
-    for (const lesson of lessons) {
-      await tx.module.update({
-        where: { slug: lesson.slug },
-        data: { content: lesson.content, summary: lesson.summary, quiz: lesson.quiz ?? [] },
-      })
-    }
-  })
-
-  console.log(`Published ${slugs.length} lesson(s): ${slugs.join(", ")}`)
+  // Prisma executes the updates together. A missing row rolls back the batch.
+  await db.$transaction(refs.map(updateEntry))
+  console.log(`Published ${refs.length} item(s): ${refs.join(", ")}`)
 }
 
 main().catch(error => {

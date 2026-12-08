@@ -9,6 +9,8 @@ export const aiEconomicsScaling = {
   order: 12,
   content: `## AI Economics & Scaling
 
+**Last reviewed:** December 8, 2026.
+
 Prototype economics are not production economics. An AI feature that costs $0.01/user/day at 1,000 users costs $10,000/day at 1,000,000 users. Understanding cost structure before you scale is not optional.
 
 ### Token Economics: The Basics
@@ -34,7 +36,7 @@ Start with a per-request estimate:
 \`\`\`
 Cost per request = (avg input tokens × input price) + (avg output tokens × output price)
 
-Example at current mid-tier pricing (~$3/MTok input, ~$15/MTok output for Claude Sonnet):
+Illustrative rates: $3 per million input tokens and $15 per million output tokens:
 - System prompt: 500 tokens
 - Retrieved context: 2,000 tokens
 - Conversation history: 800 tokens
@@ -43,25 +45,18 @@ Example at current mid-tier pricing (~$3/MTok input, ~$15/MTok output for Claude
 
 - Response: 400 tokens → $0.006
 
-Cost per request: ~$0.016
+Cost per request: $0.0162
 
-At 100K requests/day: $1,600/day, $48,000/month
+At 100,000 requests per day: $1,620 per day, or $48,600 over 30 days.
 \`\`\`
 
-Run this at your expected scale, then at 10x. Note that budget-tier models (Gemini Flash, GPT-4.1 Nano, DeepSeek V3) can cut this cost by 10–50x for tasks that don't require frontier capability. If the number at 10x is uncomfortable, fix the architecture or model selection before you get there.
+Run the estimate at your expected scale and at ten times that traffic. Reprice it with your provider’s rates and include retries, tool calls, cache storage and writes, and any human review billed per task.
 
 **Output length is the easiest cost lever.** Output tokens are expensive and often inflated by default model verbosity. Instruction-tuned models tend toward long, explanatory responses unless told otherwise. Explicitly instruct the model to be concise. For structured tasks (extraction, classification, JSON output), constrain the output schema to exactly what you need. Cutting average output by 30% cuts a meaningful fraction of your token bill.
 
 ### Inference Cost and Latency
 
-Larger and more capable models cost more and respond more slowly. Prices shift frequently — treat the tiers as approximate guidance and verify against current provider pricing sheets before making architectural commitments.
-
-| Model tier | Relative cost | Time to first token | Throughput |
-|---|---|---|---|
-| Budget (Gemini Flash, GPT-4.1 Nano, DeepSeek V3) | 1x | Fastest | Highest |
-| Mid-tier (Claude Sonnet, GPT-4.1, Gemini Pro) | ~10–30x | Fast | High |
-| Frontier (Claude Opus, GPT-5) | ~50–100x | Moderate | Moderate |
-| Frontier reasoning (o-series, extended thinking) | ~150–500x | Slow (thinking tokens) | Low |
+Build a small comparison table for candidates. Record price per task, time to first useful output, time to completion, and quality on representative examples. Compare the candidates at the same quality bar and under the same load.
 
 **Latency and user experience:**
 - <500ms to first token: Feels instant; achievable with streaming on small/mid models
@@ -79,22 +74,22 @@ Many LLM requests are identical or structurally repetitive. Caching can dramatic
 
 **Exact caching:** Store the full response for a given input hash. Return it on identical requests. Effective for high-repetition tasks — FAQ answering, templated reports, classification on recurring inputs. Simple to implement, high-value where applicable.
 
-**Native prompt caching (provider-side):** Anthropic, OpenAI, and Google all support this at the infrastructure level. When many requests share a long prefix (system prompt, static context, document), the provider caches the processed key-value state of that prefix and charges approximately 10% of the normal input token rate — roughly 90% off. The cache is maintained server-side; you don't manage it directly.
+**Native prompt caching (provider-side):** Supported models can reuse computation for repeated prompt prefixes. Check the minimum eligible prefix length, hit rate, write and storage fees, and how long entries stay available. Rates and behavior vary by provider and model. [OpenAI prompt caching guide](https://developers.openai.com/api/docs/guides/prompt-caching) · [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing).
 
 To maximize cache hits:
 - Put stable content first: system prompt → static context → dynamic content → user message
 - Keep the stable prefix identical across requests — even minor variations break the cache
 - Long system prompts (1,000+ tokens) benefit most; short prompts see minimal savings
 
-Prompt caching is the single highest-leverage cost optimization for most production workloads. If you have a system prompt longer than 500 tokens and you're not using prompt caching, you're overpaying.
+Use actual cached-token and billing data to estimate savings. A short or frequently changing prefix may see few eligible hits.
 
 **Semantic caching:** Cache responses for semantically similar queries using embedding lookup. More complex to implement, but captures more cache hits than exact matching. Best for user-facing search or Q&A where similar questions are asked repeatedly. Requires cache invalidation logic when underlying data changes.
 
-**Measure your cache hit rate.** A well-tuned caching layer can cut costs 40–80% on appropriate workloads. If you're not tracking it, you're leaving money on the table.
+**Measure your cache hit rate.** Check outcomes as well as savings. Responses can become stale when prompts, source documents, permissions, or pricing change.
 
-### Batch Processing: The Overlooked 50% Discount
+### When batch processing makes sense
 
-All major providers (Anthropic, OpenAI, Google) offer batch APIs that process requests asynchronously with a ~24-hour turnaround at roughly 50% of synchronous pricing. This is a significant discount that many teams don't use because they default to synchronous calls everywhere.
+Batch processing can lower costs for work that doesn’t block a user. Compare the quoted rate, turnaround window, and retry behavior for your chosen provider against your deadline.
 
 Use batch APIs for:
 - Document processing pipelines
@@ -159,7 +154,7 @@ Context-heavy workloads hit memory limits on self-hosted infrastructure before t
 
 ### What Changes as Models Improve
 
-Model prices have dropped roughly 10x every two to three years since frontier models became available via API, and competition has accelerated. Prices fell approximately 80% across the industry between early 2025 and early 2026 alone. This has real implications for decisions you make today:
+Provider pricing and model capability change independently. Re-run your own evaluations and cost model before making a budget or switching a workload.
 
 - Cost optimizations that feel essential now may be irrelevant in 12–18 months as prices fall
 - Architecture decisions that lock you to a specific provider or model version carry risk
@@ -171,14 +166,14 @@ This doesn't mean ignoring costs — it means building cost measurement infrastr
 Build against abstractions (LiteLLM, a thin provider wrapper, or an internal model gateway) rather than directly against provider APIs. Switching models or providers should be a config change, not a refactor.`,
   quiz: [
     {
-      question: "Your AI feature uses a 500-token system prompt and handles 100,000 requests per day. Why is prompt caching the highest-leverage cost optimization available?",
+      question: "An AI feature sends the same long prompt prefix at high volume. What should you verify before counting on provider-side prompt caching?",
       options: [
         "Prompt caching shifts system prompt processing to off-peak hours, reducing provider congestion fees",
-        "The system prompt is paid for on every single request; caching it at the provider level reduces those tokens to roughly 10% of their normal cost",
+        "Check prefix eligibility, actual hit rate, and read, write, and storage prices for the selected model.",
         "Prompt caching compresses the token representation, reducing effective token count by 30–50% per request",
       ],
       correct: 1,
-      explanation: "System prompt tokens are charged on every request — at 100,000 requests/day with a 500-token system prompt, that's 50 million tokens of prompt cost per day. Provider-side prompt caching charges approximately 10% of the normal rate for cache hits (roughly 90% off). The stable content must be positioned first and kept identical across requests to maintain cache hits.",
+      explanation: "Only eligible matching prefixes can become cache hits. Calculate the observed savings after fees and compare with other ways to reduce cost per useful result.",
     },
     {
       question: "A team's AI feature has a P50 latency of 900ms but users frequently complain the feature 'hangs'. What metric are they failing to monitor?",

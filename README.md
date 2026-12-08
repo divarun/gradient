@@ -36,6 +36,10 @@ Ascent is a structured AI upskilling platform built for practitioners, not resea
 
 ## Key features
 
+- **Quick decisions** — Try a one-minute case for your role on the homepage and get an explanation for each choice.
+- **Practice hub** — Search scenarios and missions together, filter by role or difficulty, and resume drafts from the exercise card.
+- **Lesson library** — Find a lesson by topic, follow a role-based path, and see review dates on reviewed material.
+
 - **Decision simulations** — Realistic scenarios with rubric-based evaluation: a vendor demo with hallucinations, an AI-generated PR nobody reviewed, a headcount cut justified by automation
 - **Applied missions** — Real-work exercises grounded in actual job tasks: draft an AI usage policy, audit a workflow for AI opportunity, write an AI feature brief, run a bias check on model output
 - **Multi-provider AI feedback** — NVIDIA NIM, OpenAI, Anthropic, or Ollama out of the box; fully functional without any key via expert-written static feedback
@@ -215,6 +219,14 @@ npm run db:publish-lessons -- model-selection-basics ai-coding-assistants
 ```
 
 This updates the body, summary, and quiz for the specified lessons in one transaction. Publication settings and other catalog entries are preserved. For lessons with time-sensitive claims, cite primary sources in the lesson Markdown and update its **Last reviewed** date after checking those claims.
+
+To publish related lessons and exercises as one revision, use `db:publish-content` and prefix exercise slugs with `scenario:` or `mission:`.
+
+```bash
+npm run db:publish-content -- evaluating-ai-vendor-pitches scenario:ai-vendor-evaluation mission:create-ai-evaluation-plan
+```
+
+Publish existing items by slug. This updates their learner-facing wording, prompts, rubrics, and feedback while preserving visibility settings, access rules, and progress.
 
 All content lives in `src/data/` as TypeScript files — one file per module, scenario, or mission. Register it in the corresponding index file, then re-seed.
 

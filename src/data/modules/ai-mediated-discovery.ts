@@ -8,6 +8,8 @@ export const aiMediatedDiscovery = {
   order: 25,
   content: `## Product Explainability for AI-Mediated Discovery
 
+**Last reviewed:** December 8, 2026.
+
 The first place many users encounter your product is no longer your website, your app store listing, or an ad. Increasingly, it's a response from an AI system — a chatbot that was asked "what tools handle X," a buying agent that compared options before presenting a shortlist, a search engine that synthesized the first three results into a paragraph and linked one or two sources.
 
 These AI systems are making evaluation decisions about your product before the user ever sees it. Understanding how they work — and designing your product and its information surface to be legible to them — is becoming a core PM competency.
@@ -68,7 +70,7 @@ The factors that drive LLM citation are different from the factors that drove tr
 
 ### AI Buying Agents: How They Evaluate Products
 
-AI buying agents — Perplexity Shopping, Claude with web browsing enabled, GPT-4o with search, and dedicated procurement AI tools — make purchase comparisons before presenting a shortlist to a human buyer.
+AI buying agents use sources such as product documentation, pricing pages, and reviews to assemble comparisons. Try the buyer’s actual questions across channels and inspect which facts the tools find and cite.
 
 These systems are not browsing your website the way a human does. They are:
 
@@ -150,7 +152,7 @@ What you gain:
 - **Intent alignment.** An AI buying agent recommending you has already done the pre-qualification — the user asking has a specific need and the AI determined you're relevant to it.
 - **Reduced attention threshold.** The AI has already filtered and synthesized. The user who sees your product in an AI recommendation is a warmer lead than someone who stumbled across an ad.
 
-The product and information architecture work required to be AI-discoverable is largely the same work required for technical SEO, good customer review hygiene, and structured product documentation. The difference is that AI-mediated discovery makes these things higher-leverage than they were before — and makes the cost of neglecting them higher too.`,
+Maintain accurate product facts where buyers and evaluators can find them. Test a representative request and correct missing or contradictory information in your own sources. [EU AI Act, Annex III and Article 86](https://eur-lex.europa.eu/eli/reg/2024/1689).`,
   quiz: [
     {
       question: "Your B2B SaaS product has a well-designed website with strong copywriting but 'contact us for pricing,' an incomplete G2 profile with 8 reviews, and API documentation that is narrative prose without structured format. An enterprise buyer uses an AI procurement tool to compare your product against three competitors. What is the most likely outcome?",
@@ -170,7 +172,7 @@ The product and information architecture work required to be AI-discoverable is 
         "You need to add a human review step that approves every AI recommendation before it is shown to a recruiter, which satisfies the human-in-the-loop requirement and resolves the compliance obligation",
       ],
       correct: 1,
-      explanation: "The EU AI Act classifies AI systems used in hiring as high-risk, creating transparency and explainability obligations. This means affected individuals must be able to receive meaningful explanations of automated decisions — not just that a score was generated, but what factors drove it. A human review step (option C) is valuable but doesn't satisfy the explainability requirement if the human reviewer also can't explain the AI's reasoning. Explainability must be built into the architecture, not bolted on, which is why it's a PM decision that must be made before the system is designed.",
+      explanation: "Recruitment and candidate evaluation are listed in Annex III, subject to the Act’s classification rules. When Article 86 applies to a covered decision, the explanation must address the AI system’s role and the main elements of that decision. Document how the recruiter used the output and have counsel confirm which obligations and deadlines apply. See the EU AI Act, Annex III and Article 86.",
     },
   ],
 }

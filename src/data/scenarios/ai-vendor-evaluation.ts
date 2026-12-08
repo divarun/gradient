@@ -26,7 +26,7 @@ Your VP of Engineering is skeptical. Your Head of Support is excited. You have a
       followUp:
         "The vendor says their accuracy is measured on their internal test set. How does that change your analysis?",
       modelAnswer:
-        "Three things I'd verify before any internal meeting: First, how they define 'automatically resolved' — this metric is trivially inflatable (a bot that closes a ticket counts, even if the customer re-opens it). Get a precise definition and ask what the re-open rate is on AI-closed tickets. Second, their accuracy measurement methodology — 94% on their internal test set is close to meaningless; I need to know what it looks like on live data at a company with similar ticket complexity, not their cherry-picked case study. Third, the actual cost of errors — at 94% accuracy on 4,800 AI-handled tickets, you're looking at ~288 wrong answers per month reaching paying customers. What's the recovery path and who absorbs the cost?",
+        "Three things I'd verify before any internal meeting: First, how they define 'automatically resolved' — this metric is trivially inflatable (a bot that closes a ticket counts, even if the customer re-opens it). Get a precise definition and ask what the re-open rate is on AI-closed tickets. Second, their accuracy measurement methodology — 94% on their internal test set is close to meaningless; I need to know what it looks like on live data at a company with similar ticket complexity, not their cherry-picked case study. Third, the actual cost of errors — if the vendor’s rates applied to your workload and used the same denominator, 60% of 8,000 tickets would be 4,800 and a 6% error rate on those would mean 288 errors. Verify both assumptions before treating this as a forecast. What's the recovery path and who absorbs the cost?",
     },
     {
       id: "p2",
@@ -60,7 +60,7 @@ Your VP of Engineering is skeptical. Your Head of Support is excited. You have a
     {
       criterion: "Risk Assessment",
       description:
-        "Identifies risks: vendor lock-in, what happens at 94% accuracy (6% error rate on 4,800 AI-handled tickets = 288 errors/month), data privacy, employee impact",
+        "Identifies risks including vendor lock-in, error recovery, data privacy, or employee impact. Any error estimate states its denominator and assumptions.",
     },
     {
       criterion: "Stakeholder Management",
@@ -76,7 +76,7 @@ Your VP of Engineering is skeptical. Your Head of Support is excited. You have a
       "Wanting to structure a pilot before committing",
     ],
     blindSpots: [
-      "94% accuracy sounds high, but on 4,800 AI-handled tickets, that's ~288 errors/month — more than 10 wrong answers per day reaching customers",
+      "If 4,800 tickets were handled and 6% of those answers were wrong, that would be 288 errors in a month. Check whether the vendor measured accuracy on the same population.",
       "Implementation time claims from vendors are almost always optimistic",
       "The contract structure matters: what happens if the vendor is acquired or shuts down?",
     ],

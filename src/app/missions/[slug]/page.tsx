@@ -69,7 +69,11 @@ export default function MissionPage() {
       const res = await fetch(`/api/missions/${slug}`)
       if (res.ok) setMission(await res.json())
       const draft = loadMissionDraft(slug)
-      if (draft) { setResponse(draft); setHasDraft(true) }
+      if (draft) {
+        setResponse(draft)
+        setHasDraft(true)
+        if (new URLSearchParams(window.location.search).has("resume")) setPhase("write")
+      }
       setLoading(false)
     }
     load()
@@ -79,23 +83,28 @@ export default function MissionPage() {
     if (!mission || response.trim().length < 100) return
     setSubmitting(true)
     setSubmitError(null)
-    const res = await fetch(`/api/missions/${slug}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ response, useAI }),
-    })
-    if (res.ok) {
-      const data = await res.json()
-      setFeedback(data.feedback)
-      setAiGenerated(!!data.aiGenerated)
-      clearMissionDraft(slug)
-      setHasDraft(false)
-      if (data.leveledUp && session) setLevelUp({ level: data.newLevel, name: data.levelName })
-      setPhase("feedback")
-    } else {
-      setSubmitError("Submission failed. Please try again.")
+    try {
+      const res = await fetch(`/api/missions/${slug}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ response, useAI }),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        setFeedback(data.feedback)
+        setAiGenerated(!!data.aiGenerated)
+        clearMissionDraft(slug)
+        setHasDraft(false)
+        if (data.leveledUp && session) setLevelUp({ level: data.newLevel, name: data.levelName })
+        setPhase("feedback")
+      } else {
+        setSubmitError("Submission failed. Please try again.")
+      }
+    } catch {
+      setSubmitError("Couldn’t send your response. Your draft is still here. Try again.")
+    } finally {
+      setSubmitting(false)
     }
-    setSubmitting(false)
   }
 
   function setChecklistScore(idx: number, score: ChecklistScore) {
@@ -127,8 +136,8 @@ export default function MissionPage() {
 
   if (!mission) return (
     <AppShell>
-      <button onClick={() => router.push("/missions")} style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: C.sub, background: "none", border: "none", cursor: "pointer", marginBottom: 32 }}>
-        ← Missions
+      <button onClick={() => router.push("/practice?type=missions")} style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: C.sub, background: "none", border: "none", cursor: "pointer", marginBottom: 32 }}>
+        ← Practice
       </button>
       <p style={{ color: C.sub, fontSize: 14 }}>Mission not found.</p>
     </AppShell>
@@ -137,8 +146,8 @@ export default function MissionPage() {
   return (
     <AppShell>
       {/* Back */}
-      <button onClick={() => router.push("/missions")} style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: C.sub, background: "none", border: "none", cursor: "pointer", marginBottom: 36 }}>
-        ← Missions
+      <button onClick={() => router.push("/practice?type=missions")} style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: C.sub, background: "none", border: "none", cursor: "pointer", marginBottom: 36 }}>
+        ← Practice
       </button>
 
       {/* Header */}
@@ -190,6 +199,10 @@ export default function MissionPage() {
         {/* ── Writing phase ─────────────────────────────────── */}
         {phase === "write" && (
           <div>
+            <details className="exercise-reference">
+              <summary>Review mission instructions</summary>
+              <div className="prose-ascent"><ReactMarkdown>{mission.instructions}</ReactMarkdown></div>
+            </details>
             <div style={{ padding: "14px 18px", border: `1px dashed ${C.line}`, marginBottom: 20, fontSize: 13, color: C.sub, lineHeight: 1.6 }}>
               <MonoLabel>Checklist</MonoLabel>
               <BulletList items={mission.checklist} color={C.sub} />
@@ -241,7 +254,7 @@ export default function MissionPage() {
                   {submitting && <Loader2 style={{ width: 13, height: 13 }} className="animate-spin" />}
                   {submitting ? (useAI ? "Getting AI feedback..." : "Submitting...") : "Submit →"}
                 </button>
-                {submitError && <p style={{ marginTop: 8, fontSize: 13, color: C.warn }}>{submitError}</p>}
+                {submitError && <p role="alert" style={{ marginTop: 8, fontSize: 13, color: C.warn }}>{submitError}</p>}
               </div>
             </div>
           </div>
@@ -381,10 +394,10 @@ export default function MissionPage() {
 
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <button
-                onClick={() => router.push("/missions")}
+                onClick={() => router.push("/practice?type=missions")}
                 style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "11px 18px", background: C.ink, color: "#F8F7F5", border: "none", borderRadius: 4, fontSize: 13.5, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" }}
               >
-                Back to missions
+                Back to practice
               </button>
               {session && (
                 <button onClick={() => router.push("/dashboard")} style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, letterSpacing: "0.1em", color: C.sub, background: "none", border: "none", cursor: "pointer" }}>

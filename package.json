@@ -14,6 +14,7 @@
     "db:push": "prisma db push",
     "db:seed": "ts-node --project tsconfig.seed.json prisma/seed.ts",
     "db:publish-lessons": "ts-node --project tsconfig.seed.json prisma/publish-lessons.ts",
+    "db:publish-content": "ts-node --project tsconfig.seed.json prisma/publish-lessons.ts",
     "db:setup": "prisma migrate dev && npm run db:seed",
     "db:reset": "prisma migrate reset --force && npm run db:seed",
     "db:studio": "prisma studio"
