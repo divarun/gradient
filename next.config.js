@@ -1,5 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return [
+      { source: "/scenarios", destination: "/practice?type=scenarios", permanent: false },
+      { source: "/missions", destination: "/practice?type=missions", permanent: false },
+    ]
+  },
   env: {
     NEXT_PUBLIC_BUILD_TIME: new Date().toISOString(),
   },
